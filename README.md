@@ -1,16 +1,49 @@
 # SignSense Explorer
 
-Interactive 3D model of SignSense, a speech-to-ASL robot (ACSEF 2027). Work in progress, built in phases.
+Interactive 3D model of SignSense, a speech-to-ASL robot (ACSEF 2027). A bench design: nothing has been built or tested yet.
+
+## Run
+
+Needs Node 22 or newer.
 
 ```bash
 npm install
-npm run dev         # local dev server
-npm run build       # production build for Vercel
-npm run check-data  # validate src/data/parts.json and wiring.json
-npm run check-model # build the geometry headlessly; checks sizes and watertightness
+npm run dev
 ```
 
-`src/data/parts.json` is the single source of truth for every part (dimensions, status, cost, links).
-`src/data/wiring.json` lists every wire. Dimensions marked `approx` must be measured before printing.
+Open the address it prints. `npm run dev` first "bakes" the geometry (about 10 s) so the page loads fast.
+**After editing anything in `src/model/`, restart it (or run `npm run bake`)**, otherwise the old shapes are shown.
 
-All proportions are in `src/model/dimensions.js` (millimetres). Robot right = -X.
+| Command | What it does |
+|---|---|
+| `npm run build` | Bake, then build into `dist/` |
+| `npm run preview` | Serve the built site |
+| `npm run check-data` | Validate `parts.json` and `wiring.json` |
+| `npm run check-model` | Build the robot without a browser: leaks, bed size, wiring anchors, bearings |
+
+## Deploy to Vercel
+
+Import the GitHub repo in Vercel. It detects Vite; build command `npm run build`, output folder `dist`. No settings or secrets needed.
+
+## Use
+
+- Drag to orbit, scroll to zoom. Click a part for details; double-click to isolate its assembly; Esc shows all.
+- Ctrl+K / Cmd+K searches parts, brackets, wires and touch targets.
+- Sidebar: camera views, X-ray, exploded view, layers, poses, inverse kinematics, reach check.
+- Tabs: parts list (with STL zip export), wiring schematic, engineering checks.
+
+## Layout
+
+- `src/data/parts.json` – every part: size, size source, status, cost, link. `wiring.json` – every wire.
+- `src/model/dimensions.js` – all main proportions (mm). Robot right = −X.
+- `src/model/skeleton.js` – joint tree, limits, rest pose (shared by the model and the IK).
+- `src/model/` – geometry. `src/ui/` – interface.
+
+## Known limits
+
+- STLs are concept level; final CAD will be done in Fusion 360. Measure every bought part first (`approx` in the data).
+- The torso halves (350 mm) are larger than a 256 mm print bed and need splitting.
+- The chest-centre target is out of reach of either fingertip. An upper-arm twist joint is the likely fix.
+- The starting joint ranges were widened to reach the face: wrist bend ±90°, shoulder lift to −30°, elbow to 150°.
+- The J1 support bearing sits on the output side of the servo, because a rear yoke cannot pass through the torso wall.
+- Collision checks use simple bounding shapes. Finger poses are approximate (no side-to-side finger servos).

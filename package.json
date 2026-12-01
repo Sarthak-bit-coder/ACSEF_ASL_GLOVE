@@ -3,11 +3,12 @@
   "version": "0.1.0",
   "description": "Interactive 3D model of the SignSense speech-to-ASL robot",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "node scripts/bake.mjs && vite",
+    "build": "node scripts/bake.mjs && vite build",
     "preview": "vite preview",
     "check-data": "node scripts/validate-data.mjs",
-    "check-model": "node scripts/check-model.mjs"
+    "check-model": "node scripts/check-model.mjs",
+    "bake": "node scripts/bake.mjs"
   },
   "repository": {
     "type": "git",

@@ -64,7 +64,41 @@ export const MAT = {
   table: std(0x8d959f, 0.85),
   clamp: std(0xc2452d, 0.5, 0.35),
   steel: std(0xb9c0c8, 0.35, 0.85),
+  servo: std(0x1b1d21, 0.5, 0.15),
+  connector: std(0xe9e7dc, 0.6),
+  spring: std(0x9aa3ad, 0.35, 0.8),
+  tendon: std(0xd9f06b, 0.6),
+  pcbGreen: std(0x14683f, 0.55, 0.1),
+  pcbBlue: std(0x1d4e9e, 0.55, 0.1),
+  pcbBlack: std(0x16191d, 0.55, 0.1),
+  chip: std(0x101214, 0.4, 0.2),
+  alu: std(0xc9ced4, 0.4, 0.7),
+  gold: std(0xd7b25a, 0.35, 0.85),
+  red: std(0xd62828, 0.5),
+  yellow: std(0xf2c318, 0.6),
+  blackPlastic: std(0x15171a, 0.65),
   eye: std(0xffffff, 0.25, 0, { vertexColors: true }),
   target: std(0x37f5c8, 0.4, 0, { emissive: 0x16d9ad, emissiveIntensity: 1.6 }),
   targetHalo: new THREE.MeshBasicMaterial({ color: 0x37f5c8, transparent: true, opacity: 0.22, depthWrite: false }),
 };
+
+const labels = new Map();
+/** Printed sticker. `mirrored` compensates for the right arm's mirrored transform. */
+export function label(title, sub = '', mirrored = false, bg = '#d9dde2', fg = '#14181d') {
+  const key = [title, sub, mirrored, bg].join('|');
+  if (!labels.has(key)) {
+    const map = canvasTexture(256, 104, (g, w, h) => {
+      if (mirrored) g.setTransform(-1, 0, 0, 1, w, 0);
+      g.fillStyle = bg;
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = fg;
+      g.textAlign = 'center';
+      g.font = 'bold 46px system-ui, sans-serif';
+      g.fillText(title, w / 2, sub ? 52 : 68);
+      g.font = '24px system-ui, sans-serif';
+      g.fillText(sub, w / 2, 86);
+    });
+    labels.set(key, std(map ? 0xffffff : 0xd9dde2, 0.6, 0, { map }));
+  }
+  return labels.get(key);
+}

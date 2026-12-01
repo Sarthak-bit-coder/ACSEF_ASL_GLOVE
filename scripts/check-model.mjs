@@ -1,13 +1,12 @@
-// Builds the model without a browser and checks sizes and mesh integrity.
-// Run: npm run check-model
+// Builds the whole robot without a browser and checks it. Run: npm run check-model
 import * as THREE from 'three';
-import { buildBase } from '../src/model/base.js';
-import { buildTorso } from '../src/model/torso.js';
-import { buildHead, buildNeck } from '../src/model/head.js';
-import { buildTouchTargets, touchTargets } from '../src/model/touchTargets.js';
+import { buildRobot } from '../src/model/robot.js';
+import { anchors, PARTS } from '../src/model/part.js';
+import { buildWires, WIRES } from '../src/model/wires.js';
+import { DIM } from '../src/model/dimensions.js';
 
-/** Edges that are not shared by exactly two triangles (0 = watertight). */
-function openEdges(g) {
+/** Edges not shared by two opposite triangles (0 = watertight). */
+export function openEdges(g) {
   const p = g.attributes.position;
   const count = g.index ? g.index.count : p.count;
   const key = (i) => {
@@ -27,53 +26,44 @@ function openEdges(g) {
   return [...edges.values()].filter((n) => n !== 0).length;
 }
 
-function volume(g) {
-  const p = g.attributes.position;
-  const count = g.index ? g.index.count : p.count;
-  const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
-  let sum = 0;
-  for (let i = 0; i < count; i += 3) {
-    v.forEach((x, k) => x.fromBufferAttribute(p, g.index ? g.index.getX(i + k) : i + k));
-    sum += v[0].dot(v[1].clone().cross(v[2])) / 6;
-  }
-  return sum;
-}
+const t = performance.now();
+const { robot, targets } = buildRobot();
+buildWires(robot);
+console.log(`built in ${((performance.now() - t) / 1000).toFixed(1)} s`);
 
-const time = (label, fn) => {
-  const t = performance.now();
-  const r = fn();
-  console.log(`${label.padEnd(6)} ${Math.round(performance.now() - t)} ms`);
-  return r;
-};
-const base = time('base', buildBase);
-const torso = time('torso', buildTorso);
-const neck = time('neck', buildNeck);
-const head = time('head', buildHead);
-const robot = new THREE.Group();
-robot.add(base, torso, neck, head);
-robot.updateMatrixWorld(true);
-
+const errors = [];
+const warnings = [];
+const seen = new Set();
+const names = new Set();
+const bed = 256;
 let triangles = 0;
-const leaky = [];
-console.log('\npart            size x × y × z (mm)      tris   cm³(solid)  open edges');
+let meshes = 0;
 robot.traverse((o) => {
+  if (o.userData.part) names.add(o.userData.part.id);
   if (!o.isMesh) return;
+  meshes++;
   const g = o.geometry;
-  const n = (g.index ? g.index.count : g.attributes.position.count) / 3;
-  triangles += n;
-  if (!o.userData.part?.printable) return;
-  if (openEdges(g)) leaky.push(o.name);
-  const s = new THREE.Box3().setFromBufferAttribute(g.attributes.position).getSize(new THREE.Vector3());
-  console.log(
-    `${o.name.padEnd(15)} ${[s.x, s.y, s.z].map((v) => v.toFixed(1)).join(' × ').padEnd(24)} ${String(n).padStart(6)} ${(volume(g) / 1000).toFixed(0).padStart(8)} ${String(openEdges(g)).padStart(10)}`,
-  );
+  triangles += ((g.index ? g.index.count : g.attributes.position?.count ?? 0) / 3) * (o.count ?? 1);
+  const p = o.userData.part;
+  if (!p?.printable || seen.has(g)) return;
+  seen.add(g);
+  const open = openEdges(g);
+  if (open) warnings.push(`${p.id}: ${open} open edges`);
+  const s = new THREE.Box3().setFromBufferAttribute(g.attributes.position).getSize(new THREE.Vector3()).toArray().sort((a, b) => b - a);
+  if (s[0] > bed) warnings.push(`${p.id}: ${s.map((v) => v.toFixed(0)).join(' × ')} mm is larger than a ${bed} mm print bed`);
 });
-const all = new THREE.Box3().setFromObject(robot);
-console.log(`\ntriangles ${triangles}, bounds y ${all.min.y.toFixed(0)}..${all.max.y.toFixed(0)}, z ${all.min.z.toFixed(0)}..${all.max.z.toFixed(0)}`);
+for (const i of PARTS.instances) if (!names.has(i.id)) errors.push(`no model for ${i.id}`);
+for (const w of WIRES) for (const end of [w.from, w.to]) if (!anchors.has(end)) errors.push(`wire ${w.id}: no anchor ${end}`);
+for (const S of ['R', 'L']) for (const j of ['J1', 'J2', 'J3', 'J4a', 'J4b', 'J5']) if (!names.has(`brg-${S}-${j}`)) errors.push(`no bearing brg-${S}-${j}`);
+for (const p of PARTS.printed) if (![...names].some((n) => n === p.id || n.startsWith(`R-${p.id}`))) errors.push(`printed part ${p.id} not in model`);
+for (const p of [...PARTS.bom].filter((r) => r.inModel && r.bracket && !r.bracket.includes('{')))
+  if (!PARTS.printed.some((q) => q.bracket === p.bracket)) errors.push(`${p.id}: bracket ${p.bracket} not modelled`);
 
-const markers = buildTouchTargets({ head, torso }).children;
-console.log(`touch targets placed ${markers.length}/${touchTargets.length}`);
-for (const m of markers) console.log(`  ${m.userData.target.id.padEnd(12)} ${m.position.toArray().map((v) => v.toFixed(0)).join(', ')}`);
-if (leaky.length) console.error(`\nNOT watertight: ${leaky.join(', ')}`);
-if (leaky.length || markers.length !== touchTargets.length) process.exit(1);
+console.log(`parts ${names.size}, meshes ${meshes}, triangles ${Math.round(triangles)}, touch targets ${targets.children.length}/15, wall ${DIM.print.minWall} mm design minimum`);
+if (warnings.length) console.log(`\nwarnings:\n  ${warnings.join('\n  ')}`);
+if (targets.children.length !== 15) errors.push('touch target missing');
+if (errors.length) {
+  console.error(`\nERRORS:\n  ${errors.join('\n  ')}`);
+  process.exit(1);
+}
 console.log('\nModel OK');

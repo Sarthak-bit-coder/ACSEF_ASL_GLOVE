@@ -4,14 +4,23 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SignSense Explorer</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤟</text></svg>" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <header class="top">
-      <div>
+      <div class="brand">
         <h1>SignSense Explorer</h1>
         <p class="sub">Interactive 3D model of a speech-to-ASL robot · ACSEF 2027</p>
       </div>
+      <nav class="tabs" role="tablist">
+        <button role="tab" data-tab="3d" aria-selected="true">3D model</button>
+        <button role="tab" data-tab="bom" aria-selected="false">Parts list</button>
+        <button role="tab" data-tab="schematic" aria-selected="false">Wiring</button>
+        <button role="tab" data-tab="checks" aria-selected="false">Checks</button>
+        <button id="btn-search">Search <kbd>Ctrl K</kbd></button>
+        <button id="btn-theme">Light / dark</button>
+      </nav>
       <details class="notes" open>
         <summary>Important notes</summary>
         <ol>
@@ -21,21 +30,53 @@
         </ol>
       </details>
     </header>
-    <main id="viewport">
-      <nav class="toolbar" aria-label="View controls">
-        <button data-view="home">3/4</button>
-        <button data-view="front">Front</button>
-        <button data-view="side">Side</button>
-        <button data-view="back">Back</button>
-        <button data-view="face">Face</button>
-        <span class="gap"></span>
-        <button id="btn-targets" aria-pressed="true">Touch targets</button>
-        <button id="btn-open" aria-pressed="false">Open shells</button>
-        <button id="btn-theme">Light / dark</button>
-      </nav>
-      <div id="tooltip" hidden></div>
-      <p id="loading" role="status">Building the model…</p>
-    </main>
+    <div class="stage">
+      <section class="page" id="tab-3d">
+        <aside id="sidebar">
+          <details open>
+            <summary>View</summary>
+            <div class="chips">
+              <button data-view="home">3/4</button><button data-view="front">Front</button><button data-view="side">Side</button>
+              <button data-view="back">Back</button><button data-view="face">Face</button>
+              <button id="btn-xray" aria-pressed="false">X-ray</button>
+            </div>
+            <p class="hint">Click a part for details. Double-click to isolate its assembly. Esc shows everything.</p>
+          </details>
+          <details open>
+            <summary>Exploded view</summary>
+            <label class="slider"><span>Amount <output id="explode-value">0%</output></span><input id="explode" type="range" min="0" max="100" value="0" aria-label="Explode amount" /></label>
+            <button id="btn-explode" class="primary">Explode</button>
+          </details>
+          <details open>
+            <summary>Layers</summary>
+            <label><input type="checkbox" data-layer="printed" checked /> Printed parts</label>
+            <label><input type="checkbox" data-layer="electronics" checked /> Purchased electronics</label>
+            <label><input type="checkbox" data-layer="fastener" checked /> Fasteners &amp; bearings</label>
+            <label><input type="checkbox" data-layer="tendon" checked /> Tendons &amp; springs</label>
+            <label><input type="checkbox" data-layer="wiring" checked /> Wiring</label>
+            <label><input type="checkbox" data-layer="base" checked /> Base &amp; clamps</label>
+            <label><input type="checkbox" data-layer="targets" checked /> Face touch targets</label>
+            <label><input type="checkbox" data-layer="labels" /> Labels</label>
+          </details>
+          <details open id="poses"><summary>Poses &amp; reach</summary></details>
+        </aside>
+        <main id="viewport">
+          <button id="btn-menu">☰ Controls</button>
+          <button id="btn-showall" hidden></button>
+          <div id="warning" role="alert" hidden></div>
+          <div id="tooltip" hidden></div>
+          <p id="loading" role="status">Building the model…</p>
+        </main>
+        <aside id="panel" hidden aria-live="polite"></aside>
+      </section>
+      <section class="page doc" id="tab-bom" hidden></section>
+      <section class="page doc" id="tab-schematic" hidden></section>
+      <section class="page doc" id="tab-checks" hidden></section>
+    </div>
+    <dialog id="search" aria-label="Search parts">
+      <input type="search" placeholder="Search parts, brackets, wires, touch targets…" autocomplete="off" />
+      <ul></ul>
+    </dialog>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

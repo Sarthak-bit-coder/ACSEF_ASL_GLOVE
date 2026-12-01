@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { DIM, Y } from './dimensions.js';
 import { MAT } from './materials.js';
 import { union, subtract, intersect, box, rod, screwCut, clean } from './csg.js';
-import { makePart } from './part.js';
+import { geometryFrom } from './loft.js';
+import { makePart, cached, screwsInto } from './part.js';
 
 const T = DIM.torso;
 const C = DIM.print.clearance;
@@ -38,38 +39,6 @@ function offsetPoint(t, th, offset) {
   const du = surface(t, th + e).sub(surface(t, th - e));
   const dv = surface(t + e, th).sub(surface(t - e, th));
   return p.addScaledVector(dv.cross(du).normalize(), -offset); // dv × du points outward
-}
-
-function geometryFrom(faces) {
-  const pos = [];
-  const idx = [];
-  for (const { grid, flip } of faces) {
-    const start = pos.length / 3;
-    const cols = grid[0].length;
-    for (const row of grid) for (const v of row) pos.push(v.x, v.y, v.z);
-    for (let i = 0; i < grid.length - 1; i++)
-      for (let j = 0; j < cols - 1; j++) {
-        const a = start + i * cols + j;
-        const b = a + cols;
-        const [v00, v01] = [grid[i][j], grid[i][j + 1]];
-        const [v10, v11] = [grid[i + 1][j], grid[i + 1][j + 1]];
-        const push = (p, q, r, ...ids) => {
-          if (p.distanceToSquared(q) > 1e-8 && q.distanceToSquared(r) > 1e-8 && r.distanceToSquared(p) > 1e-8) idx.push(...ids);
-        };
-        if (flip) {
-          push(v00, v01, v10, a, a + 1, b);
-          push(v10, v01, v11, b, a + 1, b + 1);
-        } else {
-          push(v00, v10, v01, a, b, a + 1);
-          push(v10, v11, v01, b, b + 1, a + 1);
-        }
-      }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return clean(g);
 }
 
 /**
@@ -172,6 +141,10 @@ function shoulderFeatures(side, geo) {
     geo = union(geo, sidePad(sx, T.wall - SINK, T.wall + 3, H(sh.y - half) - H(0), sh.y + half - 8,
       side > 0 ? 0.05 : -half, side > 0 ? half : -0.05));
     geo = subtract(geo, rod([x - sx * 30, H(sh.y), Z(0)], [x + sx * 20, H(sh.y), Z(0)], sh.hornHole / 2, 48));
+    // J1 bracket screws, from outside into the bracket's inserts
+    const z = side * 19;
+    for (const dy of [-19, 19])
+      geo = subtract(geo, screwCut('M3', [sx * halfWidth(sh.y + dy, z), H(sh.y + dy), Z(z)], [-sx, 0, 0], { length: 12 }));
   }
   return geo;
 }
@@ -298,15 +271,16 @@ function pelvis() {
 export function buildTorso() {
   const group = new THREE.Group();
   group.name = 'torso';
-  const add = (geo, mat, id, open) => {
-    const m = makePart(geo, mat, id);
-    m.userData.open = new THREE.Vector3(...open); // offset used by the "open shells" view
+  const add = (build, mat, id, open) => {
+    const m = makePart(cached(id, () => ({ g: build() })).g, mat, id);
+    m.userData.open = new THREE.Vector3(...open); // offset used by the exploded view
     group.add(m);
+    screwsInto(group, 'torso');
     return m;
   };
-  add(pelvis(), MAT.plaAccent, 'pelvis', [0, 0, 0]);
-  add(frontHalf(), MAT.pla, 'torso-front', [0, 40, 130]);
-  add(backHalf(), MAT.pla, 'torso-back', [0, 40, -90]);
-  add(hatch(), MAT.plaAccent, 'torso-hatch', [0, 40, -200]);
+  add(pelvis, MAT.plaAccent, 'pelvis', [0, 0, 0]);
+  add(frontHalf, MAT.pla, 'torso-front', [0, 40, 130]);
+  add(backHalf, MAT.pla, 'torso-back', [0, 40, -90]);
+  add(hatch, MAT.plaAccent, 'torso-hatch', [0, 40, -200]);
   return group;
 }

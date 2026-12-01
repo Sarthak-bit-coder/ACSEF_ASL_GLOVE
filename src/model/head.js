@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { DIM, Y } from './dimensions.js';
 import { MAT } from './materials.js';
 import { union, subtract, intersect, box, rod, screwCut, merge, clean } from './csg.js';
-import { makePart } from './part.js';
+import { makePart, cached, screwsInto } from './part.js';
 
 const H = DIM.head;
 const C = DIM.print.clearance;
@@ -248,7 +248,7 @@ function eyeGeometry(side, z) {
   return g;
 }
 
-export function buildHead() {
+function headGeometry() {
   const outer = surfaceGeometry(0);
   const inner = surfaceGeometry(H.wall);
   // Add-ons are trimmed to surfaces that sit inside the wall, so no two faces coincide.
@@ -308,6 +308,11 @@ export function buildHead() {
     front = subtract(front, rod(at(face + 1, zs), at(face - DIM.print.insertM3.depth, zs), DIM.print.insertM3.dia / 2, 24));
   }
 
+  return { front, back, eyeR: eyeGeometry(-1, eyeZ), eyeL: eyeGeometry(1, eyeZ) };
+}
+
+export function buildHead() {
+  const g = cached('head', headGeometry);
   const group = new THREE.Group();
   group.name = 'head';
   group.position.set(0, Y.headCentre, DIM.torso.z + H.zOffset);
@@ -317,10 +322,11 @@ export function buildHead() {
     group.add(m);
     return m;
   };
-  add(front, MAT.pla, 'head-front', [0, 90, 110]);
-  add(back, MAT.pla, 'head-back', [0, 90, -60]);
-  add(eyeGeometry(-1, eyeZ), MAT.eye, 'eye-R', [-20, 90, 45]);
-  add(eyeGeometry(1, eyeZ), MAT.eye, 'eye-L', [20, 90, 45]);
+  add(g.front, MAT.pla, 'head-front', [0, 90, 110]);
+  add(g.back, MAT.pla, 'head-back', [0, 90, -60]);
+  add(g.eyeR, MAT.eye, 'eye-R', [-20, 90, 45]);
+  add(g.eyeL, MAT.eye, 'eye-L', [20, 90, 45]);
+  screwsInto(group, 'head');
   return group;
 }
 

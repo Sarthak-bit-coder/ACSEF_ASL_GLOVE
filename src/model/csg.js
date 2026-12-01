@@ -67,11 +67,15 @@ export function dropSlivers(geometry) {
   return out;
 }
 
+/** Every screw hole cut so far; part.js turns these into visible screws. */
+export const screwLog = [];
+
 /**
  * Clearance hole plus counterbore for a pan head with attached washer, as one
  * stepped solid. `at` is on the outer surface, `dir` points into the material.
  */
 export function screwCut(size, at, dir, { length = 20, bore = true } = {}) {
+  screwLog.push({ size, at, dir, bore });
   const s = SCREWS[size];
   const hole = s.clearance_hole / 2;
   const head = bore ? s.counterbore_dia / 2 : hole;

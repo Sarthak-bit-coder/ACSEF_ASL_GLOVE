@@ -1,184 +1,417 @@
-// SignSense Explorer: scene, renderer, lighting, controls.
+// SignSense Explorer: scene, renderer, lighting, controls, picking and view state.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { acceleratedRaycast, computeBoundsTree } from 'three-mesh-bvh';
 import { DIM, Y } from './model/dimensions.js';
-import { buildBase } from './model/base.js';
-import { buildTorso } from './model/torso.js';
-import { buildHead, buildNeck } from './model/head.js';
-import { buildTouchTargets } from './model/touchTargets.js';
+import { MAT } from './model/materials.js';
+import { loadBake } from './model/loadBake.js';
+import { buildRobot } from './model/robot.js';
+import { buildWires } from './model/wires.js';
+import { h, $ } from './ui/dom.js';
+import { setupExplode } from './ui/explode.js';
+import { setupPanel } from './ui/panel.js';
+import { setupSearch } from './ui/search.js';
+import { setupBom } from './ui/bom.js';
+import { setupSchematic } from './ui/wiring.js';
+import { setupPoses } from './ui/poses.js';
+import { setupChecks } from './ui/checks.js';
 
-const $ = (s) => document.querySelector(s);
-const host = $('#viewport');
 const S = DIM.sceneScale;
+const host = $('#viewport');
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate = false; // refreshed only when something moves
 host.prepend(renderer.domElement);
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+host.prepend(labelRenderer.domElement);
 
 const scene = new THREE.Scene();
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.65;
-
 const sun = new THREE.DirectionalLight(0xfff4e6, 2.1);
 sun.position.set(5, 11, 8);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 9, bottom: -5, near: 1, far: 30 });
+Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 11, bottom: -6, near: 1, far: 34 });
 sun.shadow.bias = -0.0002;
 sun.shadow.normalBias = 0.02;
-sun.shadow.radius = 4;
 const fill = new THREE.DirectionalLight(0xbfd4ff, 1.1);
 fill.position.set(-6, 6, -9);
 scene.add(sun, fill);
 
-// ---- robot (built in mm, then scaled once)
-// let the page paint the loading message before the geometry work blocks it
-await new Promise((resolve) => setTimeout(resolve, 30));
-const t0 = performance.now();
-const robot = new THREE.Group();
-const base = buildBase();
-const torso = buildTorso();
-const neck = buildNeck();
-const head = buildHead();
-robot.add(base, torso, neck, head);
-const targets = buildTouchTargets({ head, torso });
-robot.add(targets);
-robot.scale.setScalar(S);
-scene.add(robot);
-console.info(`model built in ${Math.round(performance.now() - t0)} ms`);
-
-// ---- camera
 const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 200);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
-controls.minDistance = 0.8;
-controls.maxDistance = 40;
+controls.minDistance = 0.6;
+controls.maxDistance = 60;
 
-const mid = Y.torsoTop * 0.82;
+// ---- render only when something changed
+let dirty = 3;
+const invalidate = (shadows = false) => {
+  dirty = 2;
+  if (shadows) renderer.shadowMap.needsUpdate = true;
+};
+controls.addEventListener('change', () => invalidate());
+
+// ---- model
+await loadBake(import.meta.env.BASE_URL);
+await new Promise((resolve) => setTimeout(resolve, 20)); // let the loading message paint
+const t0 = performance.now();
+const { robot, arms, targets } = buildRobot();
+const wires = buildWires(robot);
+robot.scale.setScalar(S);
+scene.add(robot);
+console.info(`model ready in ${Math.round(performance.now() - t0)} ms`);
+
+THREE.Mesh.prototype.raycast = acceleratedRaycast;
+const parts = [];
+robot.traverse((o) => {
+  if (o.userData.part) {
+    parts.push(o);
+    o.userData.home = o.position.clone();
+  }
+  if (o.isMesh && o.geometry.attributes.position?.count > 1500 && o.userData.part?.layer !== 'wiring') computeBoundsTree.call(o.geometry);
+});
+
+// ---- labels for the main components
+const labels = new THREE.Group();
+robot.updateMatrixWorld(true);
+for (const o of parts) {
+  const m = o.userData.part;
+  if (!(m.bom === 'st3215' || ['rpi4', 'bus-driver', 'pca9685', 'buck-5v', 'psu', 'estop', 'usb-mic', 'relay', 'bus-12v', 'bus-gnd', 'head-front', 'torso-front'].includes(m.id))) continue;
+  const tagEl = new CSS2DObject(h('span', { class: 'label3d' }, m.bom === 'st3215' ? m.id.replace('st-', '') : m.name.split(/[,(]/)[0].slice(0, 28)));
+  tagEl.userData.of = o;
+  labels.add(tagEl);
+}
+labels.visible = false;
+scene.add(labels);
+const placeLabels = () => {
+  if (!labels.visible) return;
+  const box = new THREE.Box3();
+  for (const l of labels.children) {
+    box.setFromObject(l.userData.of).getCenter(l.position);
+    const inside = l.userData.of.userData.part.assembly === 'electronics-tray';
+    l.visible = l.userData.of.visible && (!inside || app.explode.amount > 0.5 || $('#btn-xray').getAttribute('aria-pressed') === 'true');
+    l.element.style.display = labels.visible && l.visible ? '' : 'none';
+  }
+};
+
+const app = { robot, arms, targets, wires, parts, invalidate };
+
+// ---- visibility: layers, isolate, explode
+const layers = { printed: true, electronics: true, fastener: true, tendon: true, wiring: true, base: true, targets: true, labels: false };
+let isolated = null;
+const group = (meta) => meta.assembly ?? meta.layer;
+function applyVisibility() {
+  const exploded = app.explode.amount > 0.02;
+  for (const o of parts) {
+    const m = o.userData.part;
+    o.visible = layers[m.layer] !== false && (!isolated || group(m) === isolated) && !(m.layer === 'wiring' && exploded);
+  }
+  targets.visible = layers.targets && !exploded && !isolated;
+  labels.visible = layers.labels;
+  for (const l of labels.children) if (!layers.labels) l.element.style.display = 'none';
+  $('#btn-showall').hidden = !isolated;
+  $('#btn-showall').textContent = isolated ? `Isolated: ${isolated} · show all` : '';
+  placeLabels();
+  invalidate(true);
+}
+
+app.explode = setupExplode(robot, parts);
+app.explode.prepare();
+
+let explodeGoal = null;
+const slider = $('#explode');
+const explodeButton = $('#btn-explode');
+function setExplode(v) {
+  app.explode.apply(v);
+  slider.value = Math.round(v * 100);
+  $('#explode-value').value = `${Math.round(v * 100)}%`;
+  explodeButton.textContent = v > 0.5 ? 'Assemble' : 'Explode';
+  applyVisibility();
+}
+slider.addEventListener('input', () => { explodeGoal = null; setExplode(slider.value / 100); });
+explodeButton.addEventListener('click', () => { explodeGoal = app.explode.amount > 0.5 ? 0 : 1; invalidate(); });
+app.assemble = () => {
+  explodeGoal = null;
+  if (app.explode.amount > 0) setExplode(0);
+};
+
+// ---- selection and highlight
+let highlighted = [];
+const glow = new Map();
+app.highlight = (object) => {
+  for (const [mesh, material] of highlighted) mesh.material = material;
+  highlighted = [];
+  object?.traverse((o) => {
+    if (!o.isMesh || Array.isArray(o.material) || !o.material.emissive) return;
+    if (!glow.has(o.material)) {
+      const m = o.material.clone();
+      m.emissive = new THREE.Color(0xff7a1a);
+      m.emissiveIntensity = 0.65;
+      m.transparent = false;
+      m.opacity = 1;
+      m.depthWrite = true;
+      glow.set(o.material, m);
+    }
+    highlighted.push([o, o.material]);
+    o.material = glow.get(o.material);
+  });
+  invalidate();
+};
+
+let flight = null;
+function flyTo(target, position) {
+  flight = { t: 0, p0: camera.position.clone(), q0: controls.target.clone(), p1: position, q1: target };
+  invalidate();
+}
+function focus(object) {
+  robot.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(object);
+  const centre = box.getCenter(new THREE.Vector3());
+  const size = Math.max(box.getSize(new THREE.Vector3()).length(), 1);
+  const meta = object.userData.part;
+  // look from outside the robot: tray parts from behind, everything else from the current side
+  const dir = meta?.assembly === 'electronics-tray' ? new THREE.Vector3(0.35, 0.3, -1) : camera.position.clone().sub(controls.target);
+  flyTo(centre, centre.clone().add(dir.normalize().multiplyScalar(size * 2.1 + 0.8)));
+}
+
+app.select = (object, fly = false) => {
+  app.tab('3d');
+  const m = object.userData.part;
+  layers[m.layer] = true;
+  const box = document.querySelector(`[data-layer="${m.layer}"]`);
+  if (box) box.checked = true;
+  if (isolated && group(m) !== isolated) isolated = null;
+  if (fly && m.assembly === 'electronics-tray') setXray(true);
+  if (m.layer === 'wiring') app.assemble();
+  applyVisibility();
+  app.highlight(object);
+  app.panel.part(object);
+  if (fly) focus(object);
+};
+app.selectId = (id, fly) => {
+  const o = parts.find((p) => p.userData.part.id === id);
+  if (o) app.select(o, fly);
+};
+app.selectBom = (bom) => {
+  const o = parts.find((p) => p.userData.part.bom === bom);
+  if (o) app.select(o, true);
+};
+app.selectTarget = (marker, fly) => {
+  app.tab('3d');
+  layers.targets = true;
+  document.querySelector('[data-layer="targets"]').checked = true;
+  app.assemble();
+  isolated = null;
+  applyVisibility();
+  app.highlight(null);
+  app.panel.target(marker);
+  if (fly) focus(marker);
+};
+
+app.panel = setupPanel(app);
+
+// ---- X-ray
+const xrayButton = $('#btn-xray');
+function setXray(on) {
+  for (const m of [MAT.pla, MAT.plaAccent]) {
+    m.transparent = on;
+    m.opacity = on ? 0.2 : 1;
+    m.depthWrite = !on;
+    m.needsUpdate = true;
+  }
+  xrayButton.setAttribute('aria-pressed', on);
+  placeLabels();
+  invalidate(true);
+}
+xrayButton.addEventListener('click', () => setXray(xrayButton.getAttribute('aria-pressed') !== 'true'));
+
+// ---- layers
+for (const box of document.querySelectorAll('[data-layer]'))
+  box.addEventListener('change', () => {
+    layers[box.dataset.layer] = box.checked;
+    applyVisibility();
+  });
+$('#btn-showall').addEventListener('click', () => { isolated = null; applyVisibility(); view('home'); });
+
+// ---- camera views
+const mid = Y.torsoTop * 0.72;
 const VIEWS = {
-  home: { target: [0, mid, 40], offset: [820, 420, 1180] },
-  front: { target: [0, mid, 40], offset: [0, 90, 1450] },
-  side: { target: [0, mid, 20], offset: [1450, 90, 0] },
-  back: { target: [0, mid, 20], offset: [0, 260, -1420] },
+  home: { target: [0, mid, 40], offset: [900, 480, 1450] },
+  front: { target: [0, mid, 40], offset: [0, 90, 1750] },
+  side: { target: [0, mid, 20], offset: [1750, 90, 0] },
+  back: { target: [0, mid, 20], offset: [0, 330, -1700] },
   face: { target: [0, Y.headCentre, 100], offset: [190, 40, 520] },
 };
-let flight = null;
 function view(name, instant = false) {
   const v = VIEWS[name];
-  // keep the whole robot in frame on tall, narrow screens
-  const fit = name === 'face' ? 1 : Math.max(1, 1.25 / camera.aspect);
+  const spread = 1 + app.explode.amount * 0.55;
+  const fit = name === 'face' ? 1 : Math.max(1, 1.15 / camera.aspect) * spread;
   const target = new THREE.Vector3(...v.target).multiplyScalar(S);
   const position = new THREE.Vector3(...v.offset).multiplyScalar(S * fit).add(target);
-  if (instant) {
-    camera.position.copy(position);
-    controls.target.copy(target);
-    flight = null;
-  } else {
-    flight = { t: 0, p0: camera.position.clone(), q0: controls.target.clone(), p1: position, q1: target };
-  }
+  if (!instant) return flyTo(target, position);
+  camera.position.copy(position);
+  controls.target.copy(target);
+  controls.update();
 }
+for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('click', () => view(b.dataset.view));
 controls.addEventListener('start', () => (flight = null));
+
+// ---- picking
+const ray = new THREE.Raycaster();
+const tooltip = $('#tooltip');
+function pick(event) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ray.setFromCamera(new THREE.Vector2(((event.clientX - r.left) / r.width) * 2 - 1, 1 - ((event.clientY - r.top) / r.height) * 2), camera);
+  const xray = xrayButton.getAttribute('aria-pressed') === 'true';
+  const hits = ray.intersectObject(robot, true);
+  let fallback = null;
+  for (const hit of hits) {
+    let owner = null;
+    let visible = true;
+    for (let o = hit.object; o && o !== robot; o = o.parent) {
+      if (!o.visible) visible = false;
+      if (!owner && (o.userData.part || o.userData.target)) owner = o;
+    }
+    if (!visible || !owner) continue;
+    // in X-ray, see through the printed shells to whatever is inside
+    if (xray && owner.userData.part?.layer === 'printed') {
+      fallback ??= owner;
+      continue;
+    }
+    return owner;
+  }
+  return fallback;
+}
+let pointer = null;
+let down = null;
+const canvas = renderer.domElement;
+canvas.addEventListener('pointermove', (e) => { pointer = e.buttons ? null : e; if (e.buttons) tooltip.hidden = true; });
+canvas.addEventListener('pointerleave', () => { pointer = null; tooltip.hidden = true; });
+canvas.addEventListener('pointerdown', (e) => (down = [e.clientX, e.clientY]));
+canvas.addEventListener('click', (e) => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return; // that was a drag
+  const o = pick(e);
+  if (!o) return app.panel.close();
+  if (o.userData.target) app.selectTarget(o);
+  else app.select(o);
+});
+canvas.addEventListener('dblclick', (e) => {
+  const o = pick(e);
+  if (!o?.userData.part) return;
+  isolated = group(o.userData.part);
+  applyVisibility();
+  const centre = new THREE.Vector3();
+  const box = new THREE.Box3();
+  for (const p of parts) if (p.visible) box.expandByObject(p);
+  box.getCenter(centre);
+  flyTo(centre, centre.clone().add(camera.position.clone().sub(controls.target).normalize().multiplyScalar(box.getSize(new THREE.Vector3()).length() * 1.7 + 0.8)));
+});
+addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || $('#search').open) return;
+  isolated = null;
+  app.panel.close();
+  applyVisibility();
+});
+function hover() {
+  if (!pointer) return;
+  const e = pointer;
+  pointer = null;
+  const o = pick(e);
+  tooltip.hidden = !o;
+  canvas.style.cursor = o ? 'pointer' : '';
+  if (!o) return;
+  const t = o.userData.target;
+  const m = o.userData.part;
+  tooltip.replaceChildren(h('b', {}, t ? t.name : m.name), h('span', {}, t ? `Signs: ${t.signs.join(', ')}` : (m.bracket ?? m.layer)));
+  const r = host.getBoundingClientRect();
+  tooltip.style.left = `${Math.min(e.clientX - r.left + 14, r.width - 270)}px`;
+  tooltip.style.top = `${e.clientY - r.top + 14}px`;
+}
 
 // ---- theme
 const dark = matchMedia('(prefers-color-scheme: dark)');
+const theme = () => document.documentElement.dataset.theme ?? (dark.matches ? 'dark' : 'light');
 function applyTheme() {
-  const theme = document.documentElement.dataset.theme ?? (dark.matches ? 'dark' : 'light');
-  scene.background = new THREE.Color(theme === 'dark' ? 0x0f141b : 0xeef1f5);
+  scene.background = new THREE.Color(theme() === 'dark' ? 0x0f141b : 0xeef1f5);
+  invalidate();
 }
 dark.addEventListener('change', applyTheme);
 $('#btn-theme').addEventListener('click', () => {
-  const current = document.documentElement.dataset.theme ?? (dark.matches ? 'dark' : 'light');
-  document.documentElement.dataset.theme = current === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = theme() === 'dark' ? 'light' : 'dark';
   applyTheme();
 });
-applyTheme();
 
-// ---- toolbar
-for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('click', () => view(b.dataset.view));
-const toggle = (id, fn) =>
-  $(id).addEventListener('click', (e) => {
-    const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
-    e.currentTarget.setAttribute('aria-pressed', on);
-    fn(on);
-  });
-toggle('#btn-targets', (on) => (targets.visible = on));
-let openGoal = 0;
-let openNow = 0;
-const movable = [];
-robot.traverse((o) => o.userData.open && movable.push({ o, home: o.position.clone() }));
-toggle('#btn-open', (on) => {
-  openGoal = on ? 1 : 0;
-  if (on) $('#btn-targets').getAttribute('aria-pressed') === 'true' && $('#btn-targets').click();
-});
+// ---- tabs
+app.tab = (name) => {
+  for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === name);
+  for (const s of document.querySelectorAll('.page')) s.hidden = s.id !== `tab-${name}`;
+  if (name === 'checks') app.checks.render();
+  invalidate();
+};
+for (const b of document.querySelectorAll('[data-tab]')) b.addEventListener('click', () => app.tab(b.dataset.tab));
+$('#btn-menu').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
 
-// ---- hover labels
-const tooltip = $('#tooltip');
-const ray = new THREE.Raycaster();
-let pointer = null;
-renderer.domElement.addEventListener('pointermove', (e) => {
-  const r = renderer.domElement.getBoundingClientRect();
-  pointer = e.buttons ? null : { x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height };
-  if (!pointer) tooltip.hidden = true;
-});
-renderer.domElement.addEventListener('pointerleave', () => { pointer = null; tooltip.hidden = true; });
-function hover() {
-  if (!pointer) return;
-  const { x, y, w, h } = pointer;
-  pointer = null; // raycast only when the pointer moved
-  ray.setFromCamera(new THREE.Vector2((x / w) * 2 - 1, 1 - (y / h) * 2), camera);
-  const hit = ray.intersectObject(robot, true).find((i) => {
-    for (let o = i.object; o; o = o.parent) if (!o.visible) return false;
-    return true;
-  });
-  const data = hit?.object.userData;
-  if (!data?.target && !data?.part) return (tooltip.hidden = true);
-  tooltip.replaceChildren();
-  const title = document.createElement('b');
-  const sub = document.createElement('span');
-  title.textContent = data.target ? data.target.name : data.part.name;
-  sub.textContent = data.target ? `Signs: ${data.target.signs.join(', ')}` : data.part.bracket ?? data.part.layer;
-  tooltip.append(title, sub);
-  tooltip.hidden = false;
-  tooltip.style.left = `${Math.min(x + 14, w - 270)}px`;
-  tooltip.style.top = `${y + 14}px`;
-}
+app.poses = setupPoses(app);
+setupSearch(app);
+setupBom(app);
+setupSchematic(app);
+app.checks = setupChecks(app);
 
 function resize() {
-  const { clientWidth: w, clientHeight: h } = host;
-  if (!w || !h) return;
-  renderer.setSize(w, h);
-  camera.aspect = w / h;
+  const { clientWidth: w, clientHeight: ht } = host;
+  if (!w || !ht) return;
+  renderer.setSize(w, ht);
+  labelRenderer.setSize(w, ht);
+  camera.aspect = w / ht;
   camera.updateProjectionMatrix();
+  invalidate();
 }
 new ResizeObserver(resize).observe(host);
 resize();
+applyTheme();
+applyVisibility();
 view('home', true);
+$('#loading').remove();
 
-const clock = new THREE.Timer();
-renderer.setAnimationLoop((time) => {
-  clock.update(time);
-  const dt = Math.min(clock.getDelta(), 0.05);
+/** One animation step; also callable by tests when the tab is not painting. */
+function frame(dt) {
   if (flight) {
     flight.t = Math.min(1, flight.t + dt / 0.7);
     const k = THREE.MathUtils.smootherstep(flight.t, 0, 1);
     camera.position.lerpVectors(flight.p0, flight.p1, k);
     controls.target.lerpVectors(flight.q0, flight.q1, k);
     if (flight.t === 1) flight = null;
+    invalidate();
   }
-  if (openNow !== openGoal) {
-    openNow = THREE.MathUtils.clamp(openNow + Math.sign(openGoal - openNow) * dt * 1.4, 0, 1);
-    const k = THREE.MathUtils.smootherstep(openNow, 0, 1);
-    for (const m of movable) m.o.position.copy(m.home).addScaledVector(m.o.userData.open, k);
+  if (explodeGoal !== null) {
+    const v = app.explode.amount;
+    const next = THREE.MathUtils.clamp(v + Math.sign(explodeGoal - v) * dt * 0.55, 0, 1);
+    setExplode(next);
+    if (next === explodeGoal) explodeGoal = null;
   }
+  app.poses.step(dt);
   controls.update();
   hover();
-  renderer.render(scene, camera);
+  if (dirty > 0) {
+    dirty--;
+    placeLabels();
+    renderer.render(scene, camera);
+    labelRenderer.render(scene, camera);
+  }
+}
+const clock = new THREE.Timer();
+renderer.setAnimationLoop((time) => {
+  clock.update(time);
+  frame(Math.min(clock.getDelta(), 0.05));
 });
 
-$('#loading').remove();
-
-if (import.meta.env.DEV) window.__ss = { THREE, scene, robot, camera, controls, renderer, view };
+if (import.meta.env.DEV) window.__ss = { app, THREE, scene, camera, controls, renderer, frame, view };

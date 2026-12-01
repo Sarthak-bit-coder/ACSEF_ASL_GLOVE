@@ -1,7 +1,7 @@
 {
   "meta": {
     "project": "SignSense",
-    "version": "0.1-phase1",
+    "version": "1.0",
     "units": "mm",
     "updated": "2026-11-30",
     "status_colours": {
@@ -525,6 +525,13 @@
           "head_height": 3,
           "counterbore_dia": 9.6,
           "counterbore_depth": 3.2
+        },
+        "M5": {
+          "clearance_hole": 5.5,
+          "head_with_washer_dia": 10.0,
+          "head_height": 3.5,
+          "counterbore_dia": 10.6,
+          "counterbore_depth": 3.7
         }
       },
       "dimension_source": "approx",
@@ -558,7 +565,7 @@
       "section": "Build materials",
       "notes": "Joint support bearings",
       "inModel": true,
-      "quantity_in_model": 10,
+      "quantity_in_model": 12,
       "assembly": "arms",
       "bracket": null,
       "dimensions_mm": {
@@ -596,12 +603,11 @@
       "dimension_source": "datasheet",
       "dimension_notes": "ID × OD × width, standard ISO miniature bearing sizes.",
       "joint_selection": {
-        "J1": "625",
+        "J1": "625 (output side, in the torso bracket)",
         "J2": "625",
         "J3": "624",
-        "J4": "693 (×2, sleeve)",
-        "J5": "623",
-        "finger_pulleys": "none (servo-supported)"
+        "J4": "693 × 2 (sleeve rollers)",
+        "J5": "623"
       }
     },
     {
@@ -851,7 +857,7 @@
       "pca_channel": 0,
       "name": "Right Thumb curl",
       "location": "forearm",
-      "bracket": "BR-R-FA-MG90S-1",
+      "bracket": "BR-R-FA-TRAY-A",
       "assembly": "right-forearm"
     },
     {
@@ -861,7 +867,7 @@
       "pca_channel": 1,
       "name": "Right Index curl",
       "location": "forearm",
-      "bracket": "BR-R-FA-MG90S-2",
+      "bracket": "BR-R-FA-TRAY-A",
       "assembly": "right-forearm"
     },
     {
@@ -871,7 +877,7 @@
       "pca_channel": 2,
       "name": "Right Middle curl",
       "location": "forearm",
-      "bracket": "BR-R-FA-MG90S-3",
+      "bracket": "BR-R-FA-TRAY-B",
       "assembly": "right-forearm"
     },
     {
@@ -881,7 +887,7 @@
       "pca_channel": 3,
       "name": "Right Ring curl",
       "location": "forearm",
-      "bracket": "BR-R-FA-MG90S-4",
+      "bracket": "BR-R-FA-TRAY-B",
       "assembly": "right-forearm"
     },
     {
@@ -891,7 +897,7 @@
       "pca_channel": 4,
       "name": "Right Pinky curl",
       "location": "forearm",
-      "bracket": "BR-R-FA-MG90S-5",
+      "bracket": "BR-R-FA-TRAY-B",
       "assembly": "right-forearm"
     },
     {
@@ -901,7 +907,7 @@
       "pca_channel": 5,
       "name": "Right Thumb swing (opposition)",
       "location": "forearm",
-      "bracket": "BR-R-FA-MG90S-6",
+      "bracket": "BR-R-FA-TRAY-A",
       "assembly": "right-forearm"
     },
     {
@@ -911,7 +917,7 @@
       "pca_channel": 6,
       "name": "Right Thumb rotation",
       "location": "forearm",
-      "bracket": "BR-R-FA-MG90S-7",
+      "bracket": "BR-R-FA-TRAY-A",
       "assembly": "right-forearm"
     },
     {
@@ -981,7 +987,7 @@
       "pca_channel": 8,
       "name": "Left Thumb curl",
       "location": "forearm",
-      "bracket": "BR-L-FA-MG90S-1",
+      "bracket": "BR-L-FA-TRAY-A",
       "assembly": "left-forearm"
     },
     {
@@ -991,7 +997,7 @@
       "pca_channel": 9,
       "name": "Left Index curl",
       "location": "forearm",
-      "bracket": "BR-L-FA-MG90S-2",
+      "bracket": "BR-L-FA-TRAY-A",
       "assembly": "left-forearm"
     },
     {
@@ -1001,7 +1007,7 @@
       "pca_channel": 10,
       "name": "Left Middle curl",
       "location": "forearm",
-      "bracket": "BR-L-FA-MG90S-3",
+      "bracket": "BR-L-FA-TRAY-B",
       "assembly": "left-forearm"
     },
     {
@@ -1011,7 +1017,7 @@
       "pca_channel": 11,
       "name": "Left Ring curl",
       "location": "forearm",
-      "bracket": "BR-L-FA-MG90S-4",
+      "bracket": "BR-L-FA-TRAY-B",
       "assembly": "left-forearm"
     },
     {
@@ -1021,7 +1027,7 @@
       "pca_channel": 12,
       "name": "Left Pinky curl",
       "location": "forearm",
-      "bracket": "BR-L-FA-MG90S-5",
+      "bracket": "BR-L-FA-TRAY-B",
       "assembly": "left-forearm"
     },
     {
@@ -1031,7 +1037,7 @@
       "pca_channel": 13,
       "name": "Left Thumb swing (opposition)",
       "location": "forearm",
-      "bracket": "BR-L-FA-MG90S-6",
+      "bracket": "BR-L-FA-TRAY-A",
       "assembly": "left-forearm"
     },
     {
@@ -1041,7 +1047,7 @@
       "pca_channel": 14,
       "name": "Left Thumb rotation",
       "location": "forearm",
-      "bracket": "BR-L-FA-MG90S-7",
+      "bracket": "BR-L-FA-TRAY-A",
       "assembly": "left-forearm"
     }
   ],
@@ -1124,6 +1130,265 @@
       "assembly": "head",
       "bracket": "BR-EYE-L",
       "notes": "Glue into the socket seat from inside.",
+      "material": "Polymaker PLA Pro",
+      "qty": 1
+    },
+    {
+      "id": "j1-bracket",
+      "name": "J1 servo bracket",
+      "assembly": "shoulder",
+      "bracket": "BR-{S}-J1-rotate",
+      "notes": "Holds the J1 ST3215 inside the torso; 625 bearing seat on the output side. 4 × M3 to the torso pad.",
+      "material": "Polymaker PLA Pro",
+      "qty": 2,
+      "sided": true
+    },
+    {
+      "id": "shoulder",
+      "name": "Shoulder housing (J2 pocket)",
+      "assembly": "shoulder",
+      "bracket": "BR-{S}-J2-lift",
+      "notes": "Rotates on J1. Holds the J2 servo, its back bearing and the counterbalance spring post.",
+      "material": "Polymaker PLA Pro",
+      "qty": 2,
+      "sided": true
+    },
+    {
+      "id": "upperarm",
+      "name": "Upper arm with J2 yoke",
+      "assembly": "upper-arm",
+      "bracket": "BR-{S}-UPPERARM",
+      "notes": "Yoke screws to the J2 horn and pivots on the back bearing.",
+      "material": "Polymaker PLA Pro",
+      "qty": 2,
+      "sided": true
+    },
+    {
+      "id": "j3-bracket",
+      "name": "J3 elbow servo bracket",
+      "assembly": "upper-arm",
+      "bracket": "BR-{S}-J3-elbow",
+      "notes": "Servo pocket with 624 bearing seat.",
+      "material": "Polymaker PLA Pro",
+      "qty": 2,
+      "sided": true
+    },
+    {
+      "id": "forearm-yoke",
+      "name": "Elbow yoke and J4 pocket",
+      "assembly": "forearm",
+      "bracket": "BR-{S}-J4-wrist",
+      "notes": "Rotates on J3. Holds the J4 servo and the two 693 sleeve rollers.",
+      "material": "Polymaker PLA Pro",
+      "qty": 2,
+      "sided": true
+    },
+    {
+      "id": "sleeve-flange",
+      "name": "Forearm sleeve flange",
+      "assembly": "forearm",
+      "bracket": "BR-{S}-J4-flange",
+      "notes": "Driven by the J4 horn.",
+      "material": "Polymaker PLA Pro",
+      "qty": 2,
+      "sided": true
+    },
+    {
+      "id": "sleeve-front",
+      "name": "Forearm sleeve, front",
+      "assembly": "forearm",
+      "bracket": "BR-{S}-FA-SLEEVE-F",
+      "notes": "Rotating shell around the finger servos.",
+      "material": "Polymaker PLA Pro",
+      "qty": 2,
+      "sided": true
+    },
+    {
+      "id": "sleeve-back",
+      "name": "Forearm sleeve, back",
+      "assembly": "forearm",
+      "bracket": "BR-{S}-FA-SLEEVE-B",
+      "notes": "Rotating shell around the finger servos.",
+      "material": "Polymaker PLA Pro",
+      "qty": 2,
+      "sided": true
+    },
+    {
+      "id": "tray-a",
+      "name": "MG90S tray, 4 servos",
+      "assembly": "forearm",
+      "bracket": "BR-{S}-FA-TRAY-A",
+      "notes": "Thumb curl, thumb swing, thumb rotation, index. M2 tab screws.",
+      "material": "Polymaker PLA Pro",
+      "qty": 2,
+      "sided": true
+    },
+    {
+      "id": "tray-b",
+      "name": "MG90S tray, 3 servos",
+      "assembly": "forearm",
+      "bracket": "BR-{S}-FA-TRAY-B",
+      "notes": "Middle, ring, pinky. M2 tab screws.",
+      "material": "Polymaker PLA Pro",
+      "qty": 2,
+      "sided": true
+    },
+    {
+      "id": "wrist-bracket",
+      "name": "J5 wrist servo bracket and tendon guide",
+      "assembly": "forearm",
+      "bracket": "BR-{S}-J5-wrist",
+      "notes": "623 bearing seat; seven tendon guide holes lead to the wrist axis.",
+      "material": "Polymaker PLA Pro",
+      "qty": 2,
+      "sided": true
+    },
+    {
+      "id": "wrist-yoke",
+      "name": "Wrist yoke",
+      "assembly": "hand",
+      "bracket": "BR-{S}-J5-yoke",
+      "notes": "Joins the J5 horn and bearing to the palm.",
+      "material": "Polymaker PLA Pro",
+      "qty": 2,
+      "sided": true
+    },
+    {
+      "id": "palm-front",
+      "name": "Palm shell, front",
+      "assembly": "hand",
+      "bracket": "BR-{S}-PALM-F",
+      "notes": "Two-part hollow palm.",
+      "material": "Polymaker PLA Pro",
+      "qty": 2,
+      "sided": true
+    },
+    {
+      "id": "palm-back",
+      "name": "Palm shell, back",
+      "assembly": "hand",
+      "bracket": "BR-{S}-PALM-B",
+      "notes": "Two-part hollow palm; finger return springs hook here.",
+      "material": "Polymaker PLA Pro",
+      "qty": 2,
+      "sided": true
+    },
+    {
+      "id": "phalanx",
+      "name": "Finger phalanx with hinge pin",
+      "assembly": "hand",
+      "bracket": "BR-{S}-FINGER",
+      "notes": "Printed pin hinge. Concept level: add tendon channel and spring hook in Fusion.",
+      "material": "Polymaker PLA Pro",
+      "qty": 2,
+      "sided": true
+    },
+    {
+      "id": "pulley",
+      "name": "Tendon pulley",
+      "assembly": "forearm",
+      "bracket": "BR-{S}-PULLEY",
+      "notes": "Printed disc on the MG90S spline.",
+      "material": "Polymaker PLA Pro",
+      "qty": 2,
+      "sided": true
+    },
+    {
+      "id": "tray",
+      "name": "Electronics tray",
+      "assembly": "electronics-tray",
+      "bracket": "BR-TRAY",
+      "notes": "Removable through the open torso. Legs screw to the pelvis floor; cable channels down both edges.",
+      "material": "Polymaker PLA Pro",
+      "qty": 1
+    },
+    {
+      "id": "br-pi4",
+      "name": "Raspberry Pi 4 standoffs",
+      "assembly": "electronics-tray",
+      "bracket": "BR-TRAY-PI4",
+      "notes": "M2.5 at 58 × 49 mm.",
+      "material": "Polymaker PLA Pro",
+      "qty": 1
+    },
+    {
+      "id": "br-busdrv",
+      "name": "Servo driver standoffs",
+      "assembly": "electronics-tray",
+      "bracket": "BR-TRAY-BUSDRV",
+      "notes": "Ø2.5 holes at 37 × 28 mm.",
+      "material": "Polymaker PLA Pro",
+      "qty": 1
+    },
+    {
+      "id": "br-pca9685",
+      "name": "PCA9685 standoffs",
+      "assembly": "electronics-tray",
+      "bracket": "BR-TRAY-PCA9685",
+      "notes": "Hole positions approximate: measure the board.",
+      "material": "Polymaker PLA Pro",
+      "qty": 1
+    },
+    {
+      "id": "br-relay",
+      "name": "Relay socket cradle",
+      "assembly": "electronics-tray",
+      "bracket": "BR-TRAY-RELAY",
+      "notes": "Cradle for the socket, 0.3 mm clearance.",
+      "material": "Polymaker PLA Pro",
+      "qty": 1
+    },
+    {
+      "id": "br-buck",
+      "name": "Buck converter cradle",
+      "assembly": "electronics-tray",
+      "bracket": "BR-TRAY-BUCK",
+      "notes": "Size approximate: measure the converter.",
+      "material": "Polymaker PLA Pro",
+      "qty": 1
+    },
+    {
+      "id": "br-fuses",
+      "name": "Fuse holder saddle (4)",
+      "assembly": "electronics-tray",
+      "bracket": "BR-TRAY-FUSES",
+      "notes": "Snap saddle for F1–F4.",
+      "material": "Polymaker PLA Pro",
+      "qty": 1
+    },
+    {
+      "id": "br-bus",
+      "name": "Bus terminal cradles",
+      "assembly": "electronics-tray",
+      "bracket": "BR-TRAY-BUS",
+      "notes": "Size approximate: terminal blocks not chosen yet.",
+      "material": "Polymaker PLA Pro",
+      "qty": 1
+    },
+    {
+      "id": "psu-cover",
+      "name": "Vented PSU cover",
+      "assembly": "base",
+      "bracket": "BR-BASE-PSU",
+      "notes": "4 × M4 into the plywood. About 238 mm long: check it fits the print bed.",
+      "material": "Polymaker PLA Pro",
+      "qty": 1
+    },
+    {
+      "id": "estop-box",
+      "name": "E-stop angled box",
+      "assembly": "base",
+      "bracket": "BR-BASE-ESTOP",
+      "notes": "22 mm panel hole, 2 × M4 into the plywood.",
+      "material": "Polymaker PLA Pro",
+      "qty": 1
+    },
+    {
+      "id": "mic-clip",
+      "name": "Microphone cradle",
+      "assembly": "base",
+      "bracket": "BR-BASE-MIC",
+      "notes": "Front edge of the base. 2 × M4. Measure the microphone.",
       "material": "Polymaker PLA Pro",
       "qty": 1
     }
