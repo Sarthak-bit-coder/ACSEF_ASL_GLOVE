@@ -19,7 +19,7 @@ Open the address it prints. `npm run dev` first "bakes" the geometry (about 10 s
 | `npm run build` | Bake, then build into `dist/` |
 | `npm run preview` | Serve the built site |
 | `npm run check-data` | Validate `parts.json` and `wiring.json` |
-| `npm run check-model` | Build the robot without a browser: leaks, bed size, wiring anchors, bearings |
+| `npm run check-model` | Build the robot without a browser: leaks, bed size, counterbore floors, wiring anchors, bracket links, bearings |
 
 ## Deploy to Vercel
 
@@ -46,4 +46,6 @@ Import the GitHub repo in Vercel. It detects Vite; build command `npm run build`
 - The chest-centre target is out of reach of either fingertip. An upper-arm twist joint is the likely fix.
 - The starting joint ranges were widened to reach the face: wrist bend ±90°, shoulder lift to −30°, elbow to 150°.
 - The J1 support bearing sits on the output side of the servo, because a rear yoke cannot pass through the torso wall.
+- Not tested on a Chromebook. On a Mac the model draws in about 450 draw calls; slower machines get a low-power mode.
+- Wall thickness is only measured under screw counterbores, not everywhere.
 - Collision checks use simple bounding shapes. Finger poses are approximate (no side-to-side finger servos).

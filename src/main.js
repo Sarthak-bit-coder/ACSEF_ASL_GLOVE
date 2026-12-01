@@ -22,7 +22,8 @@ const S = DIM.sceneScale;
 const host = $('#viewport');
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+const lowPower = (navigator.hardwareConcurrency ?? 8) <= 4; // typical school Chromebook
+renderer.setPixelRatio(lowPower ? 1 : Math.min(devicePixelRatio, 1.5));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -38,7 +39,7 @@ scene.environmentIntensity = 0.65;
 const sun = new THREE.DirectionalLight(0xfff4e6, 2.1);
 sun.position.set(5, 11, 8);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.setScalar(lowPower ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 11, bottom: -6, near: 1, far: 34 });
 sun.shadow.bias = -0.0002;
 sun.shadow.normalBias = 0.02;
@@ -85,8 +86,9 @@ const labels = new THREE.Group();
 robot.updateMatrixWorld(true);
 for (const o of parts) {
   const m = o.userData.part;
-  if (!(m.bom === 'st3215' || ['rpi4', 'bus-driver', 'pca9685', 'buck-5v', 'psu', 'estop', 'usb-mic', 'relay', 'bus-12v', 'bus-gnd', 'head-front', 'torso-front'].includes(m.id))) continue;
-  const tagEl = new CSS2DObject(h('span', { class: 'label3d' }, m.bom === 'st3215' ? m.id.replace('st-', '') : m.name.split(/[,(]/)[0].slice(0, 28)));
+  const servo = m.bom?.startsWith('st3215');
+  if (!(servo || ['rpi4', 'bus-driver', 'pca9685', 'buck-5v', 'psu', 'estop', 'usb-mic', 'relay', 'bus-12v', 'bus-gnd', 'head-front', 'torso-front'].includes(m.id))) continue;
+  const tagEl = new CSS2DObject(h('span', { class: 'label3d' }, servo ? m.id.replace('st-', '') : m.name.split(/[,(]/)[0].slice(0, 28)));
   tagEl.userData.of = o;
   labels.add(tagEl);
 }
@@ -108,6 +110,7 @@ const app = { robot, arms, targets, wires, parts, invalidate };
 // ---- visibility: layers, isolate, explode
 const layers = { printed: true, electronics: true, fastener: true, tendon: true, wiring: true, base: true, targets: true, labels: false };
 let isolated = null;
+let explodeGoal = null;
 const group = (meta) => meta.assembly ?? meta.layer;
 function applyVisibility() {
   const exploded = app.explode.amount > 0.02;
@@ -121,13 +124,12 @@ function applyVisibility() {
   $('#btn-showall').hidden = !isolated;
   $('#btn-showall').textContent = isolated ? `Isolated: ${isolated} · show all` : '';
   placeLabels();
-  invalidate(true);
+  invalidate(explodeGoal === null); // shadows catch up when the animation ends
 }
 
 app.explode = setupExplode(robot, parts);
 app.explode.prepare();
 
-let explodeGoal = null;
 const slider = $('#explode');
 const explodeButton = $('#btn-explode');
 function setExplode(v) {
@@ -396,7 +398,10 @@ function frame(dt) {
     const v = app.explode.amount;
     const next = THREE.MathUtils.clamp(v + Math.sign(explodeGoal - v) * dt * 0.55, 0, 1);
     setExplode(next);
-    if (next === explodeGoal) explodeGoal = null;
+    if (next === explodeGoal) {
+      explodeGoal = null;
+      invalidate(true);
+    }
   }
   app.poses.step(dt);
   controls.update();

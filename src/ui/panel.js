@@ -36,7 +36,8 @@ export function setupPanel(app) {
         ['From', w.from], ['To', w.to], ['Note', w.note]]));
     }
     const row = rows.get(meta.bom);
-    const count = app.parts.filter((o) => o.userData.part.bom === meta.bom).length;
+    const spec = row?.see ? rows.get(row.see) : row; // second-arm rows borrow sizes from the first
+    const count = app.parts.filter((o) => o.userData.part.bom === meta.bom).reduce((n, o) => n + (o.userData.part.count ?? 1), 0);
     let size = null;
     if (meta.printable) {
       object.geometry.computeBoundingBox();
@@ -55,10 +56,10 @@ export function setupPanel(app) {
         ['Section', row?.section],
         ['Link', row?.link ? h('a', { href: row.link, target: '_blank', rel: 'noopener noreferrer' }, 'Product page') : undefined],
         ['Size', size],
-        ['Dimensions (mm)', row?.dimensions_mm ? text(row.dimensions_mm).replaceAll('_', ' ') : undefined],
-        ['Source', row?.dimension_source ? h('span', { class: `badge ${row.dimension_source}` }, row.dimension_source === 'datasheet' ? 'datasheet' : 'approximate, measure it') : undefined],
-        ['About the size', row?.dimension_notes],
-        ['Electrical', row?.electrical ? text(row.electrical).replaceAll('_', ' ') : undefined],
+        ['Dimensions (mm)', spec?.dimensions_mm ? text(spec.dimensions_mm).replaceAll('_', ' ') : undefined],
+        ['Source', spec?.dimension_source ? h('span', { class: `badge ${spec.dimension_source}` }, spec.dimension_source === 'datasheet' ? 'datasheet' : 'approximate, measure it') : undefined],
+        ['About the size', spec?.dimension_notes],
+        ['Electrical', spec?.electrical ? text(spec.electrical).replaceAll('_', ' ') : undefined],
         ['Servo ID', parts.instances.find((i) => i.id === meta.id)?.servo_id],
         ['PCA9685 channel', parts.instances.find((i) => i.id === meta.id)?.pca_channel],
         ['Bracket', meta.bracket ? (holder ? h('button', { class: 'link', onclick: () => app.select(holder, true) }, `${meta.bracket} (show)`) : meta.bracket) : undefined],

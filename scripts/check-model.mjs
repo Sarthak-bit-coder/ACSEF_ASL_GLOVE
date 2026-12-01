@@ -1,7 +1,8 @@
 // Builds the whole robot without a browser and checks it. Run: npm run check-model
 import * as THREE from 'three';
 import { buildRobot } from '../src/model/robot.js';
-import { anchors, PARTS } from '../src/model/part.js';
+import { anchors, PARTS, bake } from '../src/model/part.js';
+import { SCREWS } from '../src/model/csg.js';
 import { buildWires, WIRES } from '../src/model/wires.js';
 import { DIM } from '../src/model/dimensions.js';
 
@@ -59,7 +60,47 @@ for (const p of PARTS.printed) if (![...names].some((n) => n === p.id || n.start
 for (const p of [...PARTS.bom].filter((r) => r.inModel && r.bracket && !r.bracket.includes('{')))
   if (!PARTS.printed.some((q) => q.bracket === p.bracket)) errors.push(`${p.id}: bracket ${p.bracket} not modelled`);
 
-console.log(`parts ${names.size}, meshes ${meshes}, triangles ${Math.round(triangles)}, touch targets ${targets.children.length}/15, wall ${DIM.print.minWall} mm design minimum`);
+// every "held by" link must name a printed part that exists
+const brackets = new Set();
+robot.traverse((o) => o.userData.part?.printable && brackets.add(o.userData.part.bracket));
+robot.traverse((o) => {
+  const p = o.userData.part;
+  if (p && !p.printable && p.bracket && !brackets.has(p.bracket)) errors.push(`${p.id}: bracket ${p.bracket} matches no printed part`);
+});
+
+// tray brackets must not run into each other
+const trayBoxes = [];
+robot.traverse((o) => o.name?.startsWith('br-') && o.userData.part?.printable && trayBoxes.push([o.name, new THREE.Box3().setFromObject(o).expandByScalar(-0.2)]));
+trayBoxes.forEach(([n, b], i) => trayBoxes.slice(i + 1).forEach(([m, c]) => b.intersectsBox(c) && errors.push(`brackets ${n} and ${m} overlap`)));
+
+// measured: material left under each counterbore (ray through the ring where the washer sits)
+const ray = new THREE.Raycaster();
+const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+let seats = 0;
+for (const [key, { geos, screws }] of bake) {
+  const meshList = Object.values(geos).filter((g) => g?.isBufferGeometry).map((g) => new THREE.Mesh(g, material));
+  for (const { size, at, dir, bore } of screws) {
+    if (!bore) continue;
+    const s = SCREWS[size];
+    const d = new THREE.Vector3(...dir).normalize();
+    const side = new THREE.Vector3(1, 0.31, 0.17).cross(d).normalize();
+    const floors = [0, 1, 2, 3].map((k) => {
+      const o = new THREE.Vector3(...at).addScaledVector(side.clone().applyAxisAngle(d, (k * Math.PI) / 2), (s.counterbore_dia + s.clearance_hole) / 4)
+        .addScaledVector(d, s.counterbore_depth - 0.3);
+      ray.set(o, d);
+      const hits = ray.intersectObjects(meshList).map((h) => h.distance).filter((v, i, a) => i === 0 || v - a[i - 1] > 0.02);
+      return hits.length > 1 ? hits[1] - hits[0] : null;
+    }).filter((v) => v !== null);
+    if (!floors.length) continue;
+    seats++;
+    floors.sort((p, q) => p - q);
+    const typical = floors[Math.floor(floors.length / 2)];
+    if (typical < DIM.print.minWall - 0.05) warnings.push(`${key}: only ${typical.toFixed(1)} mm under an ${size} counterbore at ${at.map((v) => v.toFixed(0))}`);
+  }
+}
+
+console.log(`parts ${names.size}, meshes ${meshes}, triangles ${Math.round(triangles)}, touch targets ${targets.children.length}/15`);
+console.log(`counterbore floors measured: ${seats} (other wall thicknesses are not measured)`);
 if (warnings.length) console.log(`\nwarnings:\n  ${warnings.join('\n  ')}`);
 if (targets.children.length !== 15) errors.push('touch target missing');
 if (errors.length) {

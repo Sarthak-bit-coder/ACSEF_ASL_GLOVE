@@ -83,7 +83,7 @@ export function setupPoses(app) {
       input.value = arms[selected[0]].pose[key];
       out.value = Math.round(arms[selected[0]].pose[key]);
     }
-    app.invalidate(true);
+    app.invalidate(!tween || tween.t === 1); // skip shadow redraws mid-animation
   }
 
   /** Animate arms to new poses: { '-1': pose, 1: pose }. */

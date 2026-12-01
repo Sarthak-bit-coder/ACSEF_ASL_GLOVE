@@ -2,6 +2,7 @@
 // STL export read only this. Also holds the geometry cache and wire anchors.
 import * as THREE from 'three';
 import parts from '../data/parts.json' with { type: 'json' };
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { screwLog, SCREWS } from './csg.js';
 import { MAT } from './materials.js';
 
@@ -78,14 +79,44 @@ function screwGeometry(size) {
   return screwGeo.get(size);
 }
 
-/** Move all logged screws into `parent`, which must share the cut geometry's frame. */
+/** Merge a part's static meshes that share a material: one draw call each. */
+export function compact(group) {
+  group.updateMatrixWorld(true);
+  const toLocal = group.matrixWorld.clone().invert();
+  const byMaterial = new Map();
+  const doomed = [];
+  group.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material)) return;
+    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
+    g.applyMatrix4(toLocal.clone().multiply(o.matrixWorld));
+    if (!byMaterial.has(o.material)) byMaterial.set(o.material, []);
+    byMaterial.get(o.material).push(g);
+    doomed.push(o);
+  });
+  for (const o of doomed) o.removeFromParent();
+  for (const [material, list] of byMaterial) {
+    const mesh = new THREE.Mesh(mergeGeometries(list), material);
+    mesh.castShadow = mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+  return group;
+}
+
+/** Turn logged screws into one mesh per size inside `parent` (the cut geometry's frame). */
 export function screwsInto(parent, assembly) {
+  const bySize = new Map();
+  const up = new THREE.Vector3(0, 1, 0);
   for (const { size, at, dir, bore } of screwLog.splice(0)) {
-    const m = new THREE.Mesh(screwGeometry(size), MAT.steel);
-    const d = new THREE.Vector3(...dir).normalize();
-    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
     const s = SCREWS[size];
-    m.position.set(...at).addScaledVector(d, bore ? s.counterbore_depth - s.head_height : -s.head_height);
-    parent.add(tag(m, { id: `screw-${size}`, name: `${size} pan-head screw`, bom: 'screw-kit', layer: 'fastener', assembly }));
+    const d = new THREE.Vector3(...dir).normalize();
+    const position = new THREE.Vector3(...at).addScaledVector(d, bore ? s.counterbore_depth - s.head_height : -s.head_height);
+    const matrix = new THREE.Matrix4().compose(position, new THREE.Quaternion().setFromUnitVectors(up, d), new THREE.Vector3(1, 1, 1));
+    if (!bySize.has(size)) bySize.set(size, []);
+    bySize.get(size).push(screwGeometry(size).clone().applyMatrix4(matrix));
+  }
+  for (const [size, list] of bySize) {
+    const m = new THREE.Mesh(mergeGeometries(list), MAT.steel);
+    parent.add(tag(m, { id: `screw-${size}`, name: `${size} pan-head screws (${list.length} here)`, bom: 'screw-kit', layer: 'fastener', assembly, count: list.length }));
   }
 }

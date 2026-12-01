@@ -30,7 +30,7 @@ export function bearingSeat(size, at, dir, through = 14) {
  * optional bearing seat in the back wall on the joint axis.
  */
 export function servoPocket({ bearing = null } = {}) {
-  const side = 4.6; // thick enough to leave 2.4 mm under an M2 counterbore
+  const side = 4.8; // leaves 2.5 mm under an M2 counterbore after the 0.3 clearance
   const back = bearing ? BEARINGS[bearing][2] + 1.2 : W + 0.2;
   const rear = -32 - C - back;
   let g = box(-35 - W - C, 10.2 + W + C, -12.35 - side, 12.35 + side, rear, -6);

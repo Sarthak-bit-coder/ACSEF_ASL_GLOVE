@@ -11,6 +11,7 @@ const reach = { 1: 0, 2: 1, 3: 3, 4: 5, 5: 7 }; // how far down the arm each joi
 
 const partOf = (end) => end.split(':')[0];
 const inTray = (id) => /^(rpi4$|bus-|pca|buck|relay|fuse)/.test(id);
+const onFront = (id) => /^(fuse-|bus-12v|bus-gnd)/.test(id); // front face of the tray
 
 function radius(w) {
   if (w.group === 'usb') return 1.7;
@@ -52,7 +53,14 @@ function route(robot, w, i) {
     const path = [outer, ...run, V(0, 34, -30), V(0, 40, 24), V(inner.x * 0.6, 68, Z - 12), inner.clone().add(new THREE.Vector3(0, 0, -10)), inner];
     return baseA ? path : path.reverse();
   }
-  // both on the tray: lift off the boards, cross, drop back
+  // between the two tray faces: pass under the bottom edge
+  if (onFront(fa) !== onFront(fb)) {
+    const [front, back] = onFront(fa) ? [a, b] : [b, a];
+    const path = [front, V(front.x, front.y, Z + 24), V(front.x, 68, Z + 18), V(back.x, 68, Z - 16), V(back.x, back.y, Z - 24), back];
+    return onFront(fa) ? path : path.reverse();
+  }
+  if (onFront(fa)) return [a, V(a.x, a.y, Z + 30), V((a.x + b.x) / 2, (a.y + b.y) / 2 - 6, Z + 34), V(b.x, b.y, Z + 30), b];
+  // both on the back face: lift off the boards, cross, drop back
   const lift = Z - 38 - (i % 6) * 3.5;
   return [a, V(a.x, a.y, lift), V((a.x + b.x) / 2, (a.y + b.y) / 2 - 8, lift - 4), V(b.x, b.y, lift), b];
 }

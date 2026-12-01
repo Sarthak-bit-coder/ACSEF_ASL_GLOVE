@@ -39,10 +39,10 @@ export function shoulderLoad(app, infill) {
     const m = o.userData.part;
     if (!m) return;
     if (m.printable) add('Printed PLA', (volumeMm3(o.geometry) / 1000) * density * infill, o);
-    else if (m.bom === 'st3215') add('ST3215 servos', 69, o);
-    else if (m.bom === 'mg90s') add('MG90S servos', row('mg90s').dimensions_mm.mass_g, o);
+    else if (m.bom?.startsWith('st3215')) add('ST3215 servos', 69, o);
+    else if (m.bom?.startsWith('mg90s')) add('MG90S servos', row('mg90s').dimensions_mm.mass_g, o);
     else if (m.bom === 'bearing-kit') add('Bearings', 4, o);
-    else if (m.bom === 'screw-kit') add('Screws', 0.7, o);
+    else if (m.bom === 'screw-kit') add('Screws', 0.7 * (m.count ?? 1), o);
   });
   add('Wires, tendons, springs (allowance)', 60, arm.j4);
   // spring moment arm about the J2 axis (in the lifting plane)
@@ -109,7 +109,7 @@ export function setupChecks(app) {
         p.v12.worst > p.v12.limit ? h('p', {}, 'Worst case slightly exceeds the supply. Set a torque limit in the servo settings and never stall several joints at once.') : null),
       card(state(p.v5.worst <= p.v5.limit), '3. 5 V budget (14 × MG90S on one 5 A buck)',
         h('p', {}, `Typical moving: ${p.v5.typical.toFixed(1)} A. All stalled: ${p.v5.worst.toFixed(1)} A. Buck limit: ${p.v5.limit} A.`),
-        h('p', {}, `It can fail when all fingers move or stall together. One buck per hand still allows ${p.v5.perHand.toFixed(2)} A stalled per 5 A buck, so use a 5 V converter rated 10 A or more, or two bucks and stagger finger moves in software.`)),
+        h('p', {}, `It can fail when all fingers move or stall together. Even one buck per hand is not enough on paper: 7 × 0.75 = ${p.v5.perHand.toFixed(2)} A stalled, just over 5 A. Use a 5 V converter rated 10 A or more, or two bucks and stagger finger moves in software.`)),
       card('warn', '4. Servo driver board and daisy chain',
         h('p', {}, `Waveshare publishes no current rating for the board. Each chain’s first cable can carry up to ${p.chain.toFixed(1)} A (5 servos stalled), and ${(p.chain * 2).toFixed(0)} A crosses the board.`),
         h('p', {}, 'Limit torque in software, keep F3 sized from measured current, and consider injecting 12 V part-way down each chain.')),

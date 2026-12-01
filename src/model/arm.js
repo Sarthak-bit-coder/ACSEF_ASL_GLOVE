@@ -6,7 +6,7 @@ import { loft } from './loft.js';
 import { roundedPrism } from './torso.js';
 import { makePart, bought, cached, screwsInto, anchor, tag } from './part.js';
 import { servoPocket, servoMatrix, placed, mgTray } from './brackets.js';
-import { st3215, mg90s, bearing, spring, stretch, disc } from './servos.js';
+import { st3215, mg90s, bearing, spring, stretch, stretchRun, disc } from './servos.js';
 import { buildSkeleton, LABELS } from './skeleton.js';
 import { buildHand, buildTendons } from './hand.js';
 
@@ -38,32 +38,32 @@ const printed = {
     return g;
   },
   shoulder: () => {
-    let g = union(pocket(J2, { bearing: '625' }), rod([-24, 0, 0], [-16, 0, 0], 11), box(-6, 6, 34, 59, -30, -22));
-    g = subtract(g, rod([-27, 0, 0], [-17, 0, 0], 2.55), rod([-10, 54, -27], [10, 54, -27], 1.4, 12));
+    let g = union(pocket(J2, { bearing: '625' }), rod([-24, 0, 0], [-16, 0, 0], 11), box(-6, 6, 34, 59, -33, -22));
+    g = subtract(g, rod([-27, 0, 0], [-17, 0, 0], 2.55), rod([-10, 54, -29.5], [10, 54, -29.5], 1.4, 12));
     return g;
   },
   upperarm: () => {
-    let g = union(roundedPrism(26, -42, 13, 12, 17.8, 22.4), roundedPrism(26, -42, 13, 12, -29, -24.4), box(-13, 13, -42, -31, -28.9, 22.3));
+    let g = union(roundedPrism(26, -42, 13, 12, 17.8, 23.2), roundedPrism(26, -42, 13, 12, -30.7, -24.4), box(-13, 13, -42, -31, -30.6, 23.1));
     const sec = [[-34, 14, 20], [-60, 22, 22], [-120, 21, 21], [-170, 19, 20.5], [-192.2, 18, 18]];
     const bore = sec.slice(1).map(([y, a, b]) => [y, a - 2.8, b - 2.8]);
     g = union(g, subtract(loft(sec, { n: 3 }), loft([[-48, 14, 15], ...bore, [-200, 15, 15]], { n: 3 })));
     g = subtract(g, box(-7, 7, -66, -50, -30, -12)); // cable window
-    g = hornScrews(g, [0, 0, 22.4], [0, 0, -1], [1, 0, 0], [0, 1, 0]);
-    return subtract(g, screwCut('M5', [0, 0, -29], [0, 0, 1], { length: 8 }));
+    g = hornScrews(g, [0, 0, 23.2], [0, 0, -1], [1, 0, 0], [0, 1, 0]);
+    return subtract(g, screwCut('M5', [0, 0, -30.7], [0, 0, 1], { length: 10 }));
   },
   'j3-bracket': () => pocket(J3, { bearing: '624' }),
   'forearm-yoke': () => {
-    let g = union(sideArm(19.3, 24, -44, 13, 13), sideArm(-28, -23, -44, 13, 13), box(-27.9, 23.9, -44, -32.5, -12.9, 12.9), pocket(J4));
+    let g = union(sideArm(19.3, 24.8, -44, 13, 13), sideArm(-29, -23, -44, 13, 13), box(-28.83, 24.63, -44, -32.5, -12.9, 12.9), pocket(J4));
     for (const s of [-1, 1])
       g = union(g, box(-6, 6, -80.4, -66, s > 0 ? 16.5 : -39.5, s > 0 ? 39.5 : -16.5), rod([0, -86.5, s * 35], [0, -79, s * 35], 1.45, 14));
-    g = hornScrews(g, [24, 0, 0], [-1, 0, 0], [0, 1, 0], [0, 0, 1]);
-    return subtract(g, screwCut('M4', [-28, 0, 0], [1, 0, 0], { length: 8 }));
+    g = hornScrews(g, [24.8, 0, 0], [-1, 0, 0], [0, 1, 0], [0, 0, 1]);
+    return subtract(g, screwCut('M4', [-29, 0, 0], [1, 0, 0], { length: 9 }));
   },
-  'sleeve-flange': () => hornScrews(subtract(rod([0, -86, 0], [0, -81.4, 0], 30.5, 56), box(-20, -11, -90, -78, -8, 8)),
-    [0, -86, 0], [0, 1, 0], [1, 0, 0], [0, 0, 1]),
+  'sleeve-flange': () => hornScrews(subtract(rod([0, -86.8, 0], [0, -81.4, 0], 30.5, 56), box(-20, -11, -90, -78, -8, 8)),
+    [0, -86.8, 0], [0, 1, 0], [1, 0, 0], [0, 0, 1]),
   sleeve: () => {
     const outer = loft([[-86, 37, 24.5], [-100, 37.5, 25], [-171, 37, 24.5]], { n: 4, segments: 56 });
-    const shell = subtract(outer, loft([[-80, 34.6, 22.2], [-175, 34.6, 22.2]], { n: 4, segments: 48 }));
+    const shell = subtract(outer, loft([[-80, 34.55, 22.05], [-175, 34.55, 22.05]], { n: 4, segments: 48 }));
     return { front: intersect(shell, box(-50, 50, -180, -80, 0.013, 40)), back: intersect(shell, box(-50, 50, -180, -80, -40, 0.013)) };
   },
   'tray-a': () => mgTray([-20.25, -6.75, 6.75, 20.25], 34.7).translate(0, -107, 1),
@@ -74,9 +74,9 @@ const printed = {
     return union(pocket(J5, { bearing: '623' }), plate);
   },
   'wrist-yoke': () => {
-    let g = union(sideArm(-8.4, -4.2, -30, 11, 11), sideArm(37, 41.5, -30, 11, 11), box(-8.3, 41.4, -31, -23, -8.5, 8.5));
-    g = hornScrews(g, [-8.4, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], 6);
-    return subtract(g, screwCut('M3', [41.5, 0, 0], [-1, 0, 0], { length: 8 }));
+    let g = union(sideArm(-9.7, -4.2, -30, 11, 11), sideArm(37, 42.8, -30, 11, 11), box(-9.6, 42.7, -31, -23, -8.5, 8.5));
+    g = hornScrews(g, [-9.7, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], 7);
+    return subtract(g, screwCut('M3', [42.8, 0, 0], [-1, 0, 0], { length: 9 }));
   },
 };
 
@@ -117,7 +117,8 @@ export function buildArm(side) {
     const b = bearing(size, `brg-${S}-${id}`);
     b.position.set(...pos);
     b.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...axis));
-    Object.assign(b.userData.part, { assembly: `${word}-${assembly}`, joint: id.slice(0, 2), bracket: `BR-${S}-${id.slice(0, 2)}` });
+    const holder = { J1: 'J1-rotate', J2: 'J2-lift', J3: 'J3-elbow', J4: 'J4-wrist', J5: 'J5-wrist' }[id.slice(0, 2)];
+    Object.assign(b.userData.part, { assembly: `${word}-${assembly}`, joint: id.slice(0, 2), bracket: `BR-${S}-${holder}` });
     node.add(b);
   };
   seat(arm.root, '625', 'J1', [-29, 0, 0], [1, 0, 0], 'shoulder');
@@ -164,8 +165,8 @@ export function buildArm(side) {
   // shoulder counterbalance spring: fixed post above J2 to the back of the upper arm
   const top = new THREE.Object3D();
   const bottom = new THREE.Object3D();
-  top.position.set(0, 54, -33);
-  bottom.position.set(0, -70, -31);
+  top.position.set(0, 54, -36);
+  bottom.position.set(0, -70, -34);
   arm.j1.add(top);
   arm.j2.add(bottom);
   const balance = spring(5, 0.8, 120);
@@ -187,7 +188,7 @@ export function buildArm(side) {
       p.tie.position.set(p.x - 5.8 * Math.cos(turn - 0.9), p.y - 5.8 * Math.sin(turn - 0.9), p.front * 18);
     }
     arm.root.updateWorldMatrix(true, true);
-    for (const l of links) stretch(l.mesh, l.a, l.b, arm.root);
+    for (const l of links) stretchRun(l.mesh, l.index, l.a, l.b, arm.root);
     for (const s of springs) stretch(s.mesh, s.a, s.b, arm.root);
   };
   arm.update();

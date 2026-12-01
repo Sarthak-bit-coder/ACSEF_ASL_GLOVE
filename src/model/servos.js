@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { MAT, label } from './materials.js';
-import { PARTS, bought, anchor } from './part.js';
+import { PARTS, bought, anchor, compact } from './part.js';
 
 const dims = (id) => PARTS.bom.find((p) => p.id === id).dimensions_mm;
 const memo = new Map();
@@ -37,6 +37,7 @@ export function st3215(id, side) {
     tagPlane.rotation.x = (-s * Math.PI) / 2;
     g.add(tagPlane);
   }
+  compact(g);
   bought(g, id, { dims: dims('st3215') });
   anchor(g, `${id}:A`, -37, 6, -24);
   anchor(g, `${id}:B`, -37, -6, -24);
@@ -101,4 +102,17 @@ export function stretch(mesh, a, b, space) {
 }
 
 const unit = new THREE.CylinderGeometry(0.4, 0.4, 1, 6).translate(0, 0.5, 0);
-export const tendonSegment = () => new THREE.Mesh(unit, MAT.tendon);
+/** One draw call for a whole tendon of `count` straight runs. */
+export function tendonRuns(count) {
+  const mesh = new THREE.InstancedMesh(unit, MAT.tendon, count);
+  mesh.frustumCulled = false;
+  return mesh;
+}
+const proxy = new THREE.Object3D();
+export function stretchRun(mesh, index, a, b, space) {
+  stretch(proxy, a, b, space);
+  proxy.updateMatrix();
+  mesh.setMatrixAt(index, proxy.matrix);
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.boundingSphere = null; // so picking follows the new shape
+}

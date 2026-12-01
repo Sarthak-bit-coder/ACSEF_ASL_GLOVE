@@ -692,9 +692,13 @@
       "link": "https://www.amazon.com/waveshare-Precision-Programmable-Magnetic-Switchable/dp/B0CFY52HVV",
       "section": "Servos & drivers",
       "notes": "+5 for the left arm, +1 spare. ≈ $30.99 each.",
-      "inModel": false,
+      "inModel": true,
       "upgrade": "two-arm",
-      "see": "st3215"
+      "see": "st3215",
+      "quantity_in_model": 5,
+      "assembly": "left-arm",
+      "bracket": "BR-L-J{1..5}-*",
+      "dimension_source": "datasheet"
     },
     {
       "id": "mg90s-arm2",
@@ -705,9 +709,13 @@
       "link": "https://www.amazon.com/Motor-Metal-Helicopter-Servos-Arduino-Project/dp/B0DFXY714F",
       "section": "Servos & drivers",
       "notes": "14 finger servos total; 6 spares across both packs.",
-      "inModel": false,
+      "inModel": true,
       "upgrade": "two-arm",
-      "see": "mg90s"
+      "see": "mg90s",
+      "quantity_in_model": 7,
+      "assembly": "left-forearm",
+      "bracket": "BR-L-FA-TRAY-{A|B}",
+      "dimension_source": "datasheet"
     },
     {
       "id": "fuse-kit-arm2",
@@ -798,7 +806,7 @@
       "joint": "J1",
       "name": "Right Shoulder rotate (J1)",
       "location": "top corner of torso",
-      "bracket": "BR-R-J1-shoulder",
+      "bracket": "BR-R-J1-rotate",
       "bearing": "625",
       "assembly": "right-arm"
     },
@@ -810,7 +818,7 @@
       "joint": "J2",
       "name": "Right Shoulder lift (J2)",
       "location": "shoulder housing",
-      "bracket": "BR-R-J2-shoulder",
+      "bracket": "BR-R-J2-lift",
       "bearing": "625",
       "assembly": "right-arm"
     },
@@ -922,31 +930,31 @@
     },
     {
       "id": "st-L-J1",
-      "bom": "st3215",
+      "bom": "st3215-arm2",
       "side": "left",
       "servo_id": 11,
       "joint": "J1",
       "name": "Left Shoulder rotate (J1)",
       "location": "top corner of torso",
-      "bracket": "BR-L-J1-shoulder",
+      "bracket": "BR-L-J1-rotate",
       "bearing": "625",
       "assembly": "left-arm"
     },
     {
       "id": "st-L-J2",
-      "bom": "st3215",
+      "bom": "st3215-arm2",
       "side": "left",
       "servo_id": 12,
       "joint": "J2",
       "name": "Left Shoulder lift (J2)",
       "location": "shoulder housing",
-      "bracket": "BR-L-J2-shoulder",
+      "bracket": "BR-L-J2-lift",
       "bearing": "625",
       "assembly": "left-arm"
     },
     {
       "id": "st-L-J3",
-      "bom": "st3215",
+      "bom": "st3215-arm2",
       "side": "left",
       "servo_id": 13,
       "joint": "J3",
@@ -958,7 +966,7 @@
     },
     {
       "id": "st-L-J4",
-      "bom": "st3215",
+      "bom": "st3215-arm2",
       "side": "left",
       "servo_id": 14,
       "joint": "J4",
@@ -970,7 +978,7 @@
     },
     {
       "id": "st-L-J5",
-      "bom": "st3215",
+      "bom": "st3215-arm2",
       "side": "left",
       "servo_id": 15,
       "joint": "J5",
@@ -982,7 +990,7 @@
     },
     {
       "id": "mg-L-1",
-      "bom": "mg90s",
+      "bom": "mg90s-arm2",
       "side": "left",
       "pca_channel": 8,
       "name": "Left Thumb curl",
@@ -992,7 +1000,7 @@
     },
     {
       "id": "mg-L-2",
-      "bom": "mg90s",
+      "bom": "mg90s-arm2",
       "side": "left",
       "pca_channel": 9,
       "name": "Left Index curl",
@@ -1002,7 +1010,7 @@
     },
     {
       "id": "mg-L-3",
-      "bom": "mg90s",
+      "bom": "mg90s-arm2",
       "side": "left",
       "pca_channel": 10,
       "name": "Left Middle curl",
@@ -1012,7 +1020,7 @@
     },
     {
       "id": "mg-L-4",
-      "bom": "mg90s",
+      "bom": "mg90s-arm2",
       "side": "left",
       "pca_channel": 11,
       "name": "Left Ring curl",
@@ -1022,7 +1030,7 @@
     },
     {
       "id": "mg-L-5",
-      "bom": "mg90s",
+      "bom": "mg90s-arm2",
       "side": "left",
       "pca_channel": 12,
       "name": "Left Pinky curl",
@@ -1032,7 +1040,7 @@
     },
     {
       "id": "mg-L-6",
-      "bom": "mg90s",
+      "bom": "mg90s-arm2",
       "side": "left",
       "pca_channel": 13,
       "name": "Left Thumb swing (opposition)",
@@ -1042,7 +1050,7 @@
     },
     {
       "id": "mg-L-7",
-      "bom": "mg90s",
+      "bom": "mg90s-arm2",
       "side": "left",
       "pca_channel": 14,
       "name": "Left Thumb rotation",

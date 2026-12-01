@@ -3,8 +3,9 @@
 import * as THREE from 'three';
 import { DIM, Y } from './dimensions.js';
 import { MAT, label } from './materials.js';
-import { union, subtract, box, rod, screwCut } from './csg.js';
-import { makePart, bought, cached, screwsInto, anchor, tag, PARTS } from './part.js';
+import { union, subtract, box, rod, screwCut, screwLog } from './csg.js';
+import { makePart, bought, cached, screwsInto, anchor, compact, PARTS } from './part.js';
+import { placed } from './brackets.js';
 import { block, disc } from './servos.js';
 import { roundedPrism } from './torso.js';
 
@@ -74,34 +75,35 @@ export function buildElectronics() {
   printed(root, 'tray', () => {
     const z = DIM.torso.z;
     let g = box(-100, 100, 74, 278, z + 2, z + 5);
-    for (const x of [-70, 70]) g = union(g, box(x - 8, x + 8, Y.baseTop + 6.25, 76, z - 1, z + 4.7), box(x - 12, x + 12, Y.baseTop + 6, Y.baseTop + 11.4, z - 18, z + 8));
-    for (const x of [-98, 93]) g = union(g, box(x, x + 5, 80, 272, z - 9, z + 2.4));
-    for (const x of [-98, 93]) g = subtract(g, box(x + 1.2, x + 3.8, 70, 290, z - 12, z + 1.75)); // channel
+    for (const x of [-70, 70]) g = union(g, box(x - 8.1, x + 8.1, Y.baseTop + 6.25, 76.35, z - 1.15, z + 4.65), box(x - 12, x + 12, Y.baseTop + 6, Y.baseTop + 11.4, z - 18, z + 8));
+    for (const x of [-100.25, 92.6]) g = union(g, box(x, x + 7.65, 80, 272, z - 9, z + 2.4));
+    for (const x of [-97.6, 95]) g = subtract(g, box(x, x + 2.6, 70, 290, z - 12, z - 0.4)); // channel
     for (let i = -3; i <= 3; i++) g = subtract(g, roundedPrism(6, 140, 168, 3, z, z + 8).translate(i * 14, 0, 0));
     for (const x of [-70, 70]) g = subtract(g, screwCut('M3', [x, Y.baseTop + 11.4, z - 10], [0, -1, 0], { length: 14 }));
     return g;
   }, MAT.pla);
 
   /** A tray-mounted part at robot position (x, y); returns its group (local frame). */
-  const mount = (x, y, z = 0) => {
+  const mount = (x, y, z = 0, front = false) => {
     const g = new THREE.Group();
-    g.position.set(x, y, TZ - z);
-    g.rotation.y = Math.PI;
+    g.position.set(x, y, front ? TZ + 3 + z : TZ - z);
+    g.rotation.y = front ? 0 : Math.PI;
     root.add(g);
     return g;
   };
-  const place = (x, y, bracket, build) => printed(mount(x, y), bracket, build, MAT.plaAccent);
-  const component = (x, y, z, id, assembly, fill, extra = {}) => {
-    const g = mount(x, y, z);
+  const place = (x, y, bracket, build, front) => printed(mount(x, y, 0, front), bracket, build, MAT.plaAccent);
+  const component = (x, y, z, id, assembly, fill, extra = {}, front = false) => {
+    const g = mount(x, y, z, front);
     fill(g);
+    compact(g);
     bought(g, extra.partId ?? id, { bom: id, assembly, dims: dims(id), ...extra });
     return g;
   };
 
   // Raspberry Pi 4
   const piHoles = [[-39, -24.5], [-39, 24.5], [19, -24.5], [19, 24.5]];
-  place(-45, 250, 'br-pi4', () => standoffs(85, 56, piHoles));
-  component(-45, 250, 6, 'rpi4', tray, (g) => {
+  place(-45, 235, 'br-pi4', () => standoffs(85, 56, piHoles));
+  component(-45, 235, 6, 'rpi4', tray, (g) => {
     g.add(cube(85, 56, 1.4, 'pcbGreen', 0, 0, 0.7, 0.4), cube(15, 15, 2.4, 'alu', -13, -1, 2.6), cube(10, 14, 1.4, 'chip', 6, -1, 2),
       cube(17, 13.2, 15.6, 'alu', 35.5, -19, 9.2), cube(17, 13.2, 15.6, 'alu', 35.5, -1, 9.2), cube(21, 16, 13.5, 'alu', 33.5, 18.5, 8.1),
       cube(9, 7.5, 3.2, 'alu', -31, -25, 3), cube(7, 7, 3, 'blackPlastic', -5, -26, 3), cube(14, 11, 1.4, 'pcbBlue', -40, 0, -0.7));
@@ -112,11 +114,11 @@ export function buildElectronics() {
     anchor(g, 'rpi4:USB2', 44, -1, 9);
     anchor(g, 'rpi4:USB-C', -31, -29, 3);
   });
-  component(-45 + 41.5, 250, 3.5, 'microsd', tray, (g) => g.add(cube(11, 15, 1, 'blackPlastic', 0, 0, 0, 0.3)));
+  component(-45 + 41.5, 235, 3.5, 'microsd', tray, (g) => g.add(cube(11, 15, 1, 'blackPlastic', 0, 0, 0, 0.3)));
 
   // Waveshare serial bus servo driver
-  place(48, 254, 'br-busdrv', () => standoffs(42, 33, [[-18.5, -14], [-18.5, 14], [18.5, -14], [18.5, 14]]));
-  component(48, 254, 6, 'bus-driver', tray, (g) => {
+  place(45, 246, 'br-busdrv', () => standoffs(42, 33, [[-18.5, -14], [-18.5, 14], [18.5, -14], [18.5, 14]]));
+  component(45, 246, 6, 'bus-driver', tray, (g) => {
     g.add(cube(42, 33, 1.6, 'pcbBlack', 0, 0, 0.8, 0.4), cube(10, 8, 10, 'pcbGreen', -14, -9, 6.6), cube(7.5, 6, 6, 'connector', 14, 9, 4.6),
       cube(7.5, 6, 6, 'connector', 14, -3, 4.6), cube(9, 7.5, 3.2, 'alu', 0, -13.5, 3.2), cube(7, 7, 1.4, 'chip', -2, 2, 2.3), cube(5, 2.5, 5, 'yellow', -12, 10, 4));
     g.add(sticker(18, 6, 'USB = B', 'bus servo driver', 0, 10, 1.75, '#16191d', '#ffffff'));
@@ -128,8 +130,8 @@ export function buildElectronics() {
   });
 
   // PCA9685
-  place(-52, 198, 'br-pca9685', () => standoffs(62.5, 25.4, [[-27.9, -9.5], [-27.9, 9.5], [27.9, -9.5], [27.9, 9.5]]));
-  component(-52, 198, 6, 'pca9685', tray, (g) => {
+  place(-57, 172, 'br-pca9685', () => standoffs(62.5, 25.4, [[-27.9, -9.5], [-27.9, 9.5], [27.9, -9.5], [27.9, 9.5]]));
+  component(-57, 172, 6, 'pca9685', tray, (g) => {
     g.add(cube(62.5, 25.4, 1.6, 'pcbBlue', 0, 0, 0.8, 0.4), cube(9, 5, 1.4, 'chip', 0, 3, 2.3), cube(11, 7.5, 9, 'pcbGreen', 0, 9.5, 6.1), disc4(g));
     for (let b = 0; b < 4; b++) pins(g, 4, 3, -19.5 + b * 13, -8, 1.6);
     pins(g, 1, 6, -29, 1, 1.6);
@@ -140,15 +142,15 @@ export function buildElectronics() {
   });
 
   // relay on its socket
-  place(6, 190, 'br-relay', () => cradle(32, 32, 12));
-  component(6, 190, 2.4, 'relay', tray, (g) => {
+  place(62, 190, 'br-relay', () => cradle(32, 32, 12));
+  component(62, 190, 2.4, 'relay', tray, (g) => {
     g.add(cube(32, 32, 20, 'blackPlastic', 0, 0, 10), cube(28, 28, 25, 'servo', 0, 0, 33, 2), sticker(22, 11, 'RELAY', '12 V 30/40 A', 0, 0, 45.6));
     [['30', -10, 0], ['87', 10, 0], ['86', 0, 10], ['85', 0, -10]].forEach(([n, x, y]) => anchor(g, `relay:${n}`, x, y * 1.6, 4));
   });
 
   // 12 V -> 5 V buck
-  place(59, 175, 'br-buck', () => cradle(66, 60, 12));
-  component(59, 175, 2.4, 'buck-5v', tray, (g) => {
+  place(24, 128, 'br-buck', () => cradle(66, 60, 12));
+  component(24, 128, 2.4, 'buck-5v', tray, (g) => {
     g.add(cube(66, 60, 22, 'servo', 0, 0, 11, 2));
     for (let i = -3; i <= 3; i++) g.add(cube(62, 3, 3, 'servo', 0, i * 7.5, 23));
     g.add(sticker(34, 13, 'BUCK 5 V', '12 V in · 5 A max', 0, 0, 24.8));
@@ -159,7 +161,7 @@ export function buildElectronics() {
   });
 
   // four inline fuse holders
-  place(-37, 112, 'br-fuses', () => {
+  place(-35, 130, 'br-fuses', () => {
     let g = box(-52, 52.3, -16.2, 16.2, 0, 2.4);
     for (let i = 0; i < 4; i++)
       g = union(g, subtract(box(i * 26 - 51.5, i * 26 - 26.5, -16, 16, 1, 11), rod([i * 26 - 39, -20, 11.17], [i * 26 - 39, 20, 11.17], 8 + C, 28)));
@@ -168,28 +170,27 @@ export function buildElectronics() {
       g = subtract(g, screwCut('M3', [x, 0, 5.6], [0, 0, -1], { length: 9 }));
     }
     return g;
-  });
+  }, true);
   PARTS.bom.find((p) => p.id === 'fuse-kit').fuses.forEach((f, i) => {
-    // local x is mirrored on the tray: F1 sits at the robot's left end of the row
-    component(-76 + i * 26, 112, 11, 'fuse-kit', tray, (g) => {
+    component(-74 + i * 26, 130, 11, 'fuse-kit', tray, (g) => {
       g.add(mesh(new THREE.CylinderGeometry(8, 8, 44, 24), 'blackPlastic'), mesh(new THREE.CylinderGeometry(8.6, 8.6, 14, 24), 'red', 0, 6),
         mesh(new THREE.CylinderGeometry(3.5, 3.5, 60, 12), 'blackPlastic'), sticker(10, 7, f.id, '', 0, -12, 8.3));
       anchor(g, `fuse-${f.id}:in`, 0, 30, 0);
       anchor(g, `fuse-${f.id}:out`, 0, -30, 0);
-    }, { partId: `fuse-${f.id}`, name: `Inline fuse ${f.id}: ${f.name} (${f.location})`, notes: `Rating: ${f.rating_a}` });
+    }, { partId: `fuse-${f.id}`, name: `Inline fuse ${f.id}: ${f.name} (${f.location})`, notes: `Rating: ${f.rating_a}` }, true);
   });
 
   // 12 V and ground distribution blocks
-  place(48, 112, 'br-bus', () => cradle(50, 60, 8));
-  for (const [key, x, mat, title] of [['bus-12v', 33, 'red', '12 V bus'], ['bus-gnd', 63, 'blackPlastic', 'GND bus']]) {
-    component(x, 112, 2.4, 'bus-terminals', tray, (g) => {
+  place(63, 130, 'br-bus', () => cradle(50, 60, 8), true);
+  for (const [key, x, mat, title] of [['bus-12v', 50, 'red', '12 V bus'], ['bus-gnd', 76, 'blackPlastic', 'GND bus']]) {
+    component(x, 130, 2.4, 'bus-terminals', tray, (g) => {
       g.add(cube(20, 60, 10, mat, 0, 0, 5));
       for (let i = -2; i <= 2; i++) g.add(mesh(disc(3.5, 10, 13), 'alu', 0, i * 11));
       g.add(sticker(16, 6, title, '', 0, 27, 10.2));
       anchor(g, `${key}:in`, 0, 22, 13);
       anchor(g, `${key}:out1`, 0, -11, 13);
       anchor(g, `${key}:out2`, 0, -22, 13);
-    }, { partId: key, name: `${title} (terminal block, not yet on the parts list)` });
+    }, { partId: key, name: `${title} (terminal block, not yet on the parts list)` }, true);
   }
 
   buildBaseElectronics(root, printed);
@@ -207,6 +208,7 @@ function buildBaseElectronics(root, printed) {
   const put = (id, fill, extra = {}) => {
     const g = new THREE.Group();
     fill(g);
+    compact(g);
     root.add(g);
     return bought(g, extra.partId ?? id, { bom: id, assembly: asm, dims: dims(id), ...extra });
   };
@@ -302,7 +304,7 @@ function buildBaseElectronics(root, printed) {
   put('rpi4', (g) => {
     g.add(cube(34, 24, 46, 'connector', -230, 12, -250, 4), cord([[-230, 12, -226], [-170, 6, -190], [-120, 24, -158]], 2.2, 'connector'));
     anchor(g, 'rpi4-psu:USB-C', -120, 24, -158);
-  }, { partId: 'rpi4-psu', name: 'Raspberry Pi USB-C power supply (wall)' });
+  }, { partId: 'rpi4-psu', name: 'Raspberry Pi USB-C power supply (wall)', bracket: null });
 }
 
 const disc2 = (x, y, z) => mesh(disc(5, 0, 1), 'steel', x, y, z - 1);

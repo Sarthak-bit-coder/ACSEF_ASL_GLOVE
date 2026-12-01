@@ -52,11 +52,7 @@ export function setupExplode(robot, parts) {
       else if (a === 'base-electronics') off.set(mid.x * 0.2 + spread.x * 0.5, 90 + spread.y, spread.z * 0.7 + (e.c.z - centre.z) * 0.5);
       else off.copy(e.c).sub(centre).multiplyScalar(e.meta.layer === 'base' ? 0.12 : 0.6);
       if (e.meta.id === 'plywood' || e.meta.id === 'table') off.set(0, e.meta.id === 'table' ? -150 : -70, 0);
-      if (e.meta.layer === 'fastener' && e.meta.bom === 'screw-kit' && e.o.isMesh) {
-        // screws back straight out of their holes
-        const out = new THREE.Vector3(0, -1, 0).applyQuaternion(e.o.getWorldQuaternion(new THREE.Quaternion()));
-        off.addScaledVector(out, 45);
-      }
+      if (e.meta.bom === 'screw-kit') off.z += 55; // lift screws clear of their holes
       const target = robot.localToWorld(e.c.clone().add(off));
       const from = robot.localToWorld(e.c.clone());
       const parent = e.o.parent;

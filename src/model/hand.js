@@ -4,7 +4,7 @@ import { MAT } from './materials.js';
 import { union, subtract, intersect, box, rod } from './csg.js';
 import { loft } from './loft.js';
 import { makePart, bought, cached } from './part.js';
-import { spring, tendonSegment } from './servos.js';
+import { spring, tendonRuns } from './servos.js';
 
 const PALM = [[-22, 28, 8], [-28, 33, 10.5], [-40, 36.5, 12.5], [-55, 37.5, 12], [-70, 36.5, 10], [-77, 32, 7.5], [-80, 27, 3]];
 
@@ -93,11 +93,9 @@ export function buildTendons(arm, S, pulleys) {
     const group = bought(new THREE.Group(), `${S}-tendon-${p.key}`, {
       bom: 'braid-50lb', name: `Tendon, ${p.label}`, layer: 'tendon', assembly: `${S === 'R' ? 'right' : 'left'}-hand`, stage: 'fingers',
     });
-    for (let i = 1; i < path.length; i++) {
-      const mesh = tendonSegment();
-      group.add(mesh);
-      links.push({ mesh, a: path[i - 1], b: path[i] });
-    }
+    const mesh = tendonRuns(path.length - 1);
+    group.add(mesh);
+    for (let i = 1; i < path.length; i++) links.push({ mesh, index: i - 1, a: path[i - 1], b: path[i] });
     arm.root.add(group);
   }
   return links;
