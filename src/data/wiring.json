@@ -198,8 +198,19 @@
     {
       "id": "BUS-R-2",
       "from": "st-R-J2:B",
+      "to": "st-R-J2T:A",
+      "signal": "Servo bus ID 2 → 6",
+      "gauge": "ST 3-pin (GND/V/D)",
+      "color": "#f5f5f5",
+      "group": "servo-bus",
+      "side": "right",
+      "note": "Chain order is 1 → 2 → 6 → 3 → 4 → 5. Bus servos are addressed by ID, so order does not matter to software."
+    },
+    {
+      "id": "BUS-R-2T",
+      "from": "st-R-J2T:B",
       "to": "st-R-J3:A",
-      "signal": "Servo bus ID 2 → 3",
+      "signal": "Servo bus ID 6 → 3",
       "gauge": "ST 3-pin (GND/V/D)",
       "color": "#f5f5f5",
       "group": "servo-bus",
@@ -248,8 +259,19 @@
     {
       "id": "BUS-L-2",
       "from": "st-L-J2:B",
+      "to": "st-L-J2T:A",
+      "signal": "Servo bus ID 12 → 16",
+      "gauge": "ST 3-pin (GND/V/D)",
+      "color": "#f5f5f5",
+      "group": "servo-bus",
+      "side": "left",
+      "note": "Chain order is 11 → 12 → 16 → 13 → 14 → 15. Bus servos are addressed by ID, so order does not matter to software."
+    },
+    {
+      "id": "BUS-L-2T",
+      "from": "st-L-J2T:B",
       "to": "st-L-J3:A",
-      "signal": "Servo bus ID 12 → 13",
+      "signal": "Servo bus ID 16 → 13",
       "gauge": "ST 3-pin (GND/V/D)",
       "color": "#f5f5f5",
       "group": "servo-bus",

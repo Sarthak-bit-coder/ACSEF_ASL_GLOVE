@@ -49,6 +49,7 @@ export function armCollision(arm, skip, space) {
     total += Math.max(0, penetration(v, r) - 4);
   };
   for (const d of [120, 170, 215]) test(arm.j2, 0, -d, 0, 22);
+  for (const z of [-24, -2]) test(arm.j2, 0, -94, z, 18); // twist servo housing, long side front-to-back
   for (const d of [45, 90, 135, 180]) test(arm.j4, 0, -d, 0, 27);
   test(arm.hand, 0, -15, 0, 20);
   test(arm.hand, 14, -50, 0, 14);

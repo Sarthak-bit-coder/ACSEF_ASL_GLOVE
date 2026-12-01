@@ -565,7 +565,7 @@
       "section": "Build materials",
       "notes": "Joint support bearings",
       "inModel": true,
-      "quantity_in_model": 12,
+      "quantity_in_model": 16,
       "assembly": "arms",
       "bracket": null,
       "dimensions_mm": {
@@ -601,13 +601,14 @@
         ]
       },
       "dimension_source": "datasheet",
-      "dimension_notes": "ID × OD × width, standard ISO miniature bearing sizes.",
+      "dimension_notes": "ID × OD × width, standard ISO miniature bearing sizes. The model uses eight 693 bearings (J2T and J4 on both arms): count them in the kit.",
       "joint_selection": {
         "J1": "625 (output side, in the torso bracket)",
         "J2": "625",
         "J3": "624",
         "J4": "693 × 2 (sleeve rollers)",
-        "J5": "623"
+        "J5": "623",
+        "J2T": "693 × 2 (twist flange rollers)"
       }
     },
     {
@@ -730,6 +731,23 @@
       "upgrade": "two-arm",
       "optional": true,
       "see": "fuse-kit"
+    },
+    {
+      "id": "st3215-twist",
+      "item": "Waveshare ST3215 servo (upper-arm twist, one per arm)",
+      "status": "TBD",
+      "qty": "2",
+      "est_cost": 61.98,
+      "link": "https://www.amazon.com/waveshare-Precision-Programmable-Magnetic-Switchable/dp/B0CFY52HVV",
+      "section": "Servos & drivers",
+      "notes": "Added so a hand can reach the chest. 2 × $30.99, not ordered. Each arm now needs 6, so the recommended spare is no longer covered: order one more.",
+      "inModel": true,
+      "quantity_in_model": 2,
+      "assembly": "arms",
+      "bracket": "BR-{R|L}-J2T-twist",
+      "dimension_source": "datasheet",
+      "upgrade": "twist",
+      "see": "st3215"
     }
   ],
   "gaps": [
@@ -820,6 +838,18 @@
       "location": "shoulder housing",
       "bracket": "BR-R-J2-lift",
       "bearing": "625",
+      "assembly": "right-arm"
+    },
+    {
+      "id": "st-R-J2T",
+      "bom": "st3215-twist",
+      "side": "right",
+      "servo_id": 6,
+      "joint": "J2T",
+      "name": "Right Upper-arm twist (J2T)",
+      "location": "upper arm, below the shoulder",
+      "bracket": "BR-R-J2T-twist",
+      "bearing": "693 (×2)",
       "assembly": "right-arm"
     },
     {
@@ -950,6 +980,18 @@
       "location": "shoulder housing",
       "bracket": "BR-L-J2-lift",
       "bearing": "625",
+      "assembly": "left-arm"
+    },
+    {
+      "id": "st-L-J2T",
+      "bom": "st3215-twist",
+      "side": "left",
+      "servo_id": 16,
+      "joint": "J2T",
+      "name": "Left Upper-arm twist (J2T)",
+      "location": "upper arm, below the shoulder",
+      "bracket": "BR-L-J2T-twist",
+      "bearing": "693 (×2)",
       "assembly": "left-arm"
     },
     {
@@ -1163,13 +1205,33 @@
     },
     {
       "id": "upperarm",
-      "name": "Upper arm with J2 yoke",
+      "name": "Upper arm with J2 yoke (fixed section)",
       "assembly": "upper-arm",
       "bracket": "BR-{S}-UPPERARM",
-      "notes": "Yoke screws to the J2 horn and pivots on the back bearing.",
+      "notes": "Yoke screws to the J2 horn and pivots on the back bearing; ends at the twist servo.",
       "material": "Polymaker PLA Pro",
       "qty": 2,
       "sided": true
+    },
+    {
+      "id": "j2t-bracket",
+      "name": "J2T twist servo pocket",
+      "bracket": "BR-{S}-J2T-twist",
+      "notes": "Holds the twist ST3215 (long side front-to-back) and two 693 support rollers.",
+      "material": "Polymaker PLA Pro",
+      "qty": 2,
+      "sided": true,
+      "assembly": "upper-arm"
+    },
+    {
+      "id": "upperarm-lower",
+      "name": "Upper arm, twisting section",
+      "bracket": "BR-{S}-UPPERARM-LOWER",
+      "notes": "Flange on the J2T horn; carries the elbow bracket. Fit the horn screws through the tube before the bracket.",
+      "material": "Polymaker PLA Pro",
+      "qty": 2,
+      "sided": true,
+      "assembly": "upper-arm"
     },
     {
       "id": "j3-bracket",

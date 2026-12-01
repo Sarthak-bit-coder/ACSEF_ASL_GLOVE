@@ -23,7 +23,7 @@ export function shoulderLoad(app, infill) {
   const arm = app.arms.R;
   const saved = { ...arm.pose };
   app.assemble();
-  arm.apply({ J1: 0, J2: 90, J3: 0, J4: 0, J5: 0 });
+  arm.apply({ J1: 0, J2: 90, J2T: 0, J3: 0, J4: 0, J5: 0 });
   arm.update();
   app.robot.updateMatrixWorld(true);
   const pivot = app.robot.worldToLocal(arm.j2.getWorldPosition(new THREE.Vector3()));
@@ -66,11 +66,13 @@ export function powerChecks() {
   const buck = row('buck-5v').electrical;
   const psu = row('psu').electrical;
   const buckIn = (a) => (a * 5) / (12 * 0.88);
+  const servos = parts.instances.filter((i) => i.bom.startsWith('st3215')).length;
   const moving = 0.9; // assumed per ST3215 under moderate load
   return {
-    v12: { typical: 10 * moving + buckIn(14 * mg.typical_moving_current_a), worst: 10 * st.stall_current_a + buckIn(buck.max_current_a), limit: psu.max_current_a, moving },
+    servos,
+    v12: { typical: servos * moving + buckIn(14 * mg.typical_moving_current_a), worst: servos * st.stall_current_a + buckIn(buck.max_current_a), limit: psu.max_current_a, moving },
     v5: { typical: 14 * mg.typical_moving_current_a, worst: 14 * mg.stall_current_a, perHand: 7 * mg.stall_current_a, limit: buck.max_current_a },
-    chain: 5 * st.stall_current_a,
+    chain: (servos / 2) * st.stall_current_a,
   };
 }
 
@@ -105,18 +107,18 @@ export function setupChecks(app) {
         h('p', {}, `Spring moment arm ${low.springArm.toFixed(0)} mm, so it removes ${help.toFixed(1)} kg·cm. Net ${net(low.moment).toFixed(1)}–${net(solid.moment).toFixed(1)} kg·cm.`),
         h('p', { class: 'hint' }, [...low.byName].map(([n, g]) => `${n}: ${g.toFixed(0)} g`).join(' · '))),
       card(state(p.v12.worst <= p.v12.limit), '2. 12 V budget (Mean Well, 29 A)',
-        h('p', {}, `Typical ≈ ${p.v12.typical.toFixed(1)} A (assumes ${p.v12.moving} A per moving ST3215). All ten stalled plus the buck at full load: ${p.v12.worst.toFixed(1)} A of ${p.v12.limit} A.`),
-        p.v12.worst > p.v12.limit ? h('p', {}, 'Worst case slightly exceeds the supply. Set a torque limit in the servo settings and never stall several joints at once.') : null),
+        h('p', {}, `Typical ≈ ${p.v12.typical.toFixed(1)} A (assumes ${p.v12.moving} A per moving ST3215). All ${p.servos} stalled plus the buck at full load: ${p.v12.worst.toFixed(1)} A of ${p.v12.limit} A.`),
+        p.v12.worst > p.v12.limit ? h('p', {}, 'Worst case exceeds the supply. Set a torque limit in the servo settings and never stall several joints at once.') : null),
       card(state(p.v5.worst <= p.v5.limit), '3. 5 V budget (14 × MG90S on one 5 A buck)',
         h('p', {}, `Typical moving: ${p.v5.typical.toFixed(1)} A. All stalled: ${p.v5.worst.toFixed(1)} A. Buck limit: ${p.v5.limit} A.`),
         h('p', {}, `It can fail when all fingers move or stall together. Even one buck per hand is not enough on paper: 7 × 0.75 = ${p.v5.perHand.toFixed(2)} A stalled, just over 5 A. Use a 5 V converter rated 10 A or more, or two bucks and stagger finger moves in software.`)),
       card('warn', '4. Servo driver board and daisy chain',
-        h('p', {}, `Waveshare publishes no current rating for the board. Each chain’s first cable can carry up to ${p.chain.toFixed(1)} A (5 servos stalled), and ${(p.chain * 2).toFixed(0)} A crosses the board.`),
+        h('p', {}, `Waveshare publishes no current rating for the board. Each chain’s first cable can carry up to ${p.chain.toFixed(1)} A (${p.servos / 2} servos stalled), and ${(p.chain * 2).toFixed(0)} A crosses the board.`),
         h('p', {}, 'Limit torque in software, keep F3 sized from measured current, and consider injecting 12 V part-way down each chain.')),
       card(reach ? state(!missed.length) : 'run', '5. Reach check',
         reach ? h('p', {}, missed.length ? `Neither hand reaches: ${missed.map((r) => r.name).join(', ')}.` : 'Every touch target is reachable by at least one hand.') : null,
-        missed.length ? h('p', {}, 'Tested for the chest: moving the shoulders 15 mm inward, or changing either arm length by 20 mm, does not fix it. A sixth “upper-arm twist” servo should (not yet modelled), or sign chest words with the knuckles (not yet tested).') : null,
-        h('p', {}, 'Changes this model already needs from the starting plan: wrist bend ±90°, shoulder lift down to −30°, elbow to 150°.'),
+        h('p', {}, 'The upper-arm twist (J2T) is what makes the chest reachable: tested with it locked at 0°, both hands miss the chest by about 21 mm.'),
+        h('p', { class: 'hint' }, 'Ranges used: shoulder lift down to −30°, elbow 150°, wrist ±90°, twist ±90°. With the twist, all targets and touch signs also passed with −15°, 145° and ±75°.'),
         h('button', { class: 'primary', onclick: async () => { await app.poses.reachCheck(); render(); } }, reach ? 'Run again' : 'Run reach check')),
       card(state(!big.length), '6. Print size (256 mm bed assumed)',
         h('p', {}, big.length ? `Too big for the bed, split in CAD: ${big.map(([n, s]) => `${n} (${s.toFixed(0)} mm)`).join(', ')}.` : 'Every printed part fits.')),

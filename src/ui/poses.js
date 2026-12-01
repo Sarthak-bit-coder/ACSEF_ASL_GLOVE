@@ -6,7 +6,7 @@ import { solve } from '../model/ik.js';
 import { armCollision } from '../model/collide.js';
 
 const hand = (f1, f2, f3, f4, f5, f6, f7) => ({ f1, f2, f3, f4, f5, f6, f7 });
-const SPELL = { J1: 15, J2: 8, J3: 125, J4: 0, J5: 0 };
+const SPELL = { J1: 15, J2: 8, J2T: 0, J3: 125, J4: 0, J5: 0 };
 export const LETTERS = {
   A: hand(0, 100, 100, 100, 100, 64, 6),
   B: hand(75, 0, 0, 0, 0, 96, 45),
@@ -179,7 +179,7 @@ export function setupPoses(app) {
     return h('div', {},
       h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Target'), h('th', {}, 'Right'), h('th', {}, 'Left'))),
         h('tbody', {}, results.map((r) => h('tr', {}, h('td', {}, r.name), cell(r[-1]), cell(r[1]))))),
-      h('p', { class: 'hint' }, 'Green marker: at least one hand reaches it. A hand missing a target on the far side of the body is expected.'));
+      h('p', { class: 'hint' }, 'Green marker: at least one hand reaches it. Each hand is tested separately.'));
   }
 
   // ---- panel

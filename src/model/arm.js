@@ -12,6 +12,8 @@ import { buildHand, buildTendons } from './hand.js';
 
 const J1 = servoMatrix([-40, 0, 0], [1, 0, 0], [0, -1, 0]);
 const J2 = servoMatrix([0, 0, 14.5], [0, 0, 1], [0, 1, 0]);
+// twist servo: axis down the upper arm, long side front-to-back
+const J2T = servoMatrix([0, -114, 0], [0, -1, 0], [0, 0, -1]);
 const J3 = servoMatrix([16, -230, 0], [1, 0, 0], [0, 1, 0]);
 const J4 = servoMatrix([0, -78, 0], [0, -1, 0], [-1, 0, 0]);
 const J5 = servoMatrix([-1, -210, 0], [-1, 0, 0], [0, 1, 0]);
@@ -44,12 +46,27 @@ const printed = {
   },
   upperarm: () => {
     let g = union(roundedPrism(26, -42, 13, 12, 17.8, 23.2), roundedPrism(26, -42, 13, 12, -30.7, -24.4), box(-13, 13, -42, -31, -30.6, 23.1));
-    const sec = [[-34, 14, 20], [-60, 22, 22], [-120, 21, 21], [-170, 19, 20.5], [-192.2, 18, 18]];
-    const bore = sec.slice(1).map(([y, a, b]) => [y, a - 2.8, b - 2.8]);
-    g = union(g, subtract(loft(sec, { n: 3 }), loft([[-48, 14, 15], ...bore, [-200, 15, 15]], { n: 3 })));
+    // fixed section: from the shoulder yoke down to the twist servo pocket
+    g = union(g, subtract(loft([[-34, 14, 20], [-60, 22, 22], [-79.1, 21.8, 21.8]], { n: 3 }),
+      loft([[-48, 14, 15], [-60, 19.2, 19.2], [-90, 19, 19]], { n: 3 })));
+    // lug for the lower end of the counterbalance spring
+    g = subtract(union(g, box(-4, 4, -74.5, -65.5, -36.5, -19.5)), rod([-8, -70, -34], [8, -70, -34], 1.4, 12));
     g = subtract(g, box(-7, 7, -66, -50, -30, -12)); // cable window
     g = hornScrews(g, [0, 0, 23.2], [0, 0, -1], [1, 0, 0], [0, 1, 0]);
     return subtract(g, screwCut('M5', [0, 0, -30.7], [0, 0, 1], { length: 10 }));
+  },
+  'j2t-bracket': () => {
+    let g = pocket(J2T);
+    for (const s of [-1, 1]) // posts and pins for the two 693 support rollers
+      g = union(g, box(s > 0 ? 16.8 : -29.5, s > 0 ? 29.5 : -16.8, -117.05, -104, -6, 6), rod([s * 26, -122.8, 0], [s * 26, -115.5, 0], 1.45, 14));
+    return g;
+  },
+  'upperarm-lower': () => {
+    // twisting section: flange on the J2T horn, tube down to the elbow bracket
+    const tube = subtract(loft([[-122.2, 17, 18], [-135, 21, 21], [-170, 19, 20.5], [-192.2, 18, 18]], { n: 3 }),
+      loft([[-110, 13, 14], [-135, 18.2, 18.2], [-170, 16.2, 17.7], [-200, 15, 15]], { n: 3 }));
+    const g = union(rod([0, -122.5, 0], [0, -117.2, 0], 22, 56), tube);
+    return hornScrews(g, [0, -122.5, 0], [0, 1, 0], [1, 0, 0], [0, 0, 1]);
   },
   'j3-bracket': () => pocket(J3, { bearing: '624' }),
   'forearm-yoke': () => {
@@ -95,7 +112,9 @@ export function buildArm(side) {
   add(arm.root, 'j1-bracket', MAT.plaAccent, 'shoulder');
   add(arm.j1, 'shoulder', MAT.plaAccent, 'shoulder');
   add(arm.j2, 'upperarm', MAT.pla, 'upper-arm');
-  add(arm.j2, 'j3-bracket', MAT.plaAccent, 'upper-arm');
+  add(arm.j2, 'j2t-bracket', MAT.plaAccent, 'upper-arm');
+  add(arm.j2t, 'upperarm-lower', MAT.pla, 'upper-arm');
+  add(arm.j2t, 'j3-bracket', MAT.plaAccent, 'upper-arm');
   add(arm.j3, 'forearm-yoke', MAT.plaAccent, 'forearm');
   add(arm.j4, 'sleeve-flange', MAT.plaAccent, 'forearm');
   const sleeve = cached('sleeve', printed.sleeve);
@@ -105,25 +124,30 @@ export function buildArm(side) {
   add(arm.j4, 'wrist-bracket', MAT.plaAccent, 'forearm');
   add(arm.j5, 'wrist-yoke', MAT.plaAccent, 'hand');
 
-  // ---- five bus servos, each with its support bearing
-  [[arm.root, J1, 'shoulder'], [arm.j1, J2, 'shoulder'], [arm.j2, J3, 'upper-arm'], [arm.j3, J4, 'forearm'], [arm.j4, J5, 'forearm']]
-    .forEach(([node, matrix, assembly], i) => {
-      const servo = st3215(`st-${S}-J${i + 1}`, S);
-      matrix.decompose(servo.position, servo.quaternion, servo.scale);
-      servo.userData.part.assembly = `${word}-${assembly}`;
-      node.add(servo);
-    });
+  // ---- six bus servos, each with its support bearing(s)
+  for (const [joint, node, matrix, assembly] of [
+    ['J1', arm.root, J1, 'shoulder'], ['J2', arm.j1, J2, 'shoulder'], ['J2T', arm.j2, J2T, 'upper-arm'],
+    ['J3', arm.j2t, J3, 'upper-arm'], ['J4', arm.j3, J4, 'forearm'], ['J5', arm.j4, J5, 'forearm'],
+  ]) {
+    const servo = st3215(`st-${S}-${joint}`, S);
+    matrix.decompose(servo.position, servo.quaternion, servo.scale);
+    servo.userData.part.assembly = `${word}-${assembly}`;
+    node.add(servo);
+  }
   const seat = (node, size, id, pos, axis, assembly) => {
     const b = bearing(size, `brg-${S}-${id}`);
     b.position.set(...pos);
     b.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...axis));
-    const holder = { J1: 'J1-rotate', J2: 'J2-lift', J3: 'J3-elbow', J4: 'J4-wrist', J5: 'J5-wrist' }[id.slice(0, 2)];
-    Object.assign(b.userData.part, { assembly: `${word}-${assembly}`, joint: id.slice(0, 2), bracket: `BR-${S}-${holder}` });
+    const joint = id.replace(/[ab]$/, '');
+    const holder = { J1: 'J1-rotate', J2: 'J2-lift', J2T: 'J2T-twist', J3: 'J3-elbow', J4: 'J4-wrist', J5: 'J5-wrist' }[joint];
+    Object.assign(b.userData.part, { assembly: `${word}-${assembly}`, joint, bracket: `BR-${S}-${holder}` });
     node.add(b);
   };
   seat(arm.root, '625', 'J1', [-29, 0, 0], [1, 0, 0], 'shoulder');
   seat(arm.j1, '625', 'J2', [0, 0, -21.5], [0, 0, 1], 'shoulder');
-  seat(arm.j2, '624', 'J3', [-20, 0, 0], [1, 0, 0], 'upper-arm');
+  seat(arm.j2, '693', 'J2Ta', [26, -119.8, 0], [0, 1, 0], 'upper-arm');
+  seat(arm.j2, '693', 'J2Tb', [-26, -119.8, 0], [0, 1, 0], 'upper-arm');
+  seat(arm.j2t, '624', 'J3', [-20, 0, 0], [1, 0, 0], 'upper-arm');
   seat(arm.j3, '693', 'J4a', [0, -83.5, 35], [0, 1, 0], 'forearm');
   seat(arm.j3, '693', 'J4b', [0, -83.5, -35], [0, 1, 0], 'forearm');
   seat(arm.j4, '623', 'J5', [34.4, -210, 0], [1, 0, 0], 'forearm');
@@ -176,7 +200,7 @@ export function buildArm(side) {
 
   // cable way-points used by the wire router
   for (const [name, node, x, y, z] of [
-    ['inboard', arm.root, -56, -48, -6], ['shoulder', arm.j1, -20, 16, -20], ['upper', arm.j2, -6, -70, -17], ['lower', arm.j2, -6, -180, -20],
+    ['inboard', arm.root, -56, -48, -6], ['shoulder', arm.j1, -20, 16, -20], ['upper', arm.j2, -6, -70, -17], ['lower', arm.j2t, -6, -180, -20],
     ['elbow', arm.j3, -31, -20, -10], ['forearm', arm.j3, -26, -62, -20], ['sleeve', arm.j4, 10, -90, -14], ['wristTop', arm.j4, 20, -166, -18],
   ]) anchor(node, `way-${S}:${name}`, x, y, z);
 

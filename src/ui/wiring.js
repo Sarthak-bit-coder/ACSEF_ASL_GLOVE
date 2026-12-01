@@ -13,7 +13,7 @@ const PLACE = {
   'bus-driver': [4, 120], 'buck-5v': [4, 360], pca9685: [4, 500],
 };
 ['R', 'L'].forEach((S, s) => {
-  for (let j = 1; j <= 5; j++) PLACE[`st-${S}-J${j}`] = [5 + s, 20 + (j - 1) * 66];
+  ['J1', 'J2', 'J2T', 'J3', 'J4', 'J5'].forEach((j, k) => (PLACE[`st-${S}-${j}`] = [5 + s, 20 + k * 62]));
   for (let n = 1; n <= 7; n++) PLACE[`mg-${S}-${n}`] = [5 + s, 400 + (n - 1) * 42];
 });
 const NAMES = { 'ac-cord': 'AC cord', 'rpi4-psu': 'Pi USB-C supply', 'usb-mic': 'USB mic', psu: 'PSU 12 V', estop: 'E-stop (NC)', relay: 'Relay', 'bus-gnd': 'GND bus',

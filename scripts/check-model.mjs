@@ -55,7 +55,7 @@ robot.traverse((o) => {
 });
 for (const i of PARTS.instances) if (!names.has(i.id)) errors.push(`no model for ${i.id}`);
 for (const w of WIRES) for (const end of [w.from, w.to]) if (!anchors.has(end)) errors.push(`wire ${w.id}: no anchor ${end}`);
-for (const S of ['R', 'L']) for (const j of ['J1', 'J2', 'J3', 'J4a', 'J4b', 'J5']) if (!names.has(`brg-${S}-${j}`)) errors.push(`no bearing brg-${S}-${j}`);
+for (const S of ['R', 'L']) for (const j of ['J1', 'J2', 'J2Ta', 'J2Tb', 'J3', 'J4a', 'J4b', 'J5']) if (!names.has(`brg-${S}-${j}`)) errors.push(`no bearing brg-${S}-${j}`);
 for (const p of PARTS.printed) if (![...names].some((n) => n === p.id || n.startsWith(`R-${p.id}`))) errors.push(`printed part ${p.id} not in model`);
 for (const p of [...PARTS.bom].filter((r) => r.inModel && r.bracket && !r.bracket.includes('{')))
   if (!PARTS.printed.some((q) => q.bracket === p.bracket)) errors.push(`${p.id}: bracket ${p.bracket} not modelled`);

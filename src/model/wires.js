@@ -7,7 +7,7 @@ import wiring from '../data/wiring.json' with { type: 'json' };
 export const WIRES = wiring.wires;
 const Z = DIM.torso.z;
 const LEVELS = ['inboard', 'shoulder', 'upper', 'lower', 'elbow', 'forearm', 'sleeve', 'wristTop'];
-const reach = { 1: 0, 2: 1, 3: 3, 4: 5, 5: 7 }; // how far down the arm each joint sits
+const reach = { J1: 0, J2: 1, J2T: 2, J3: 3, J4: 5, J5: 7 }; // how far down the arm each joint sits
 
 const partOf = (end) => end.split(':')[0];
 const inTray = (id) => /^(rpi4$|bus-|pca|buck|relay|fuse)/.test(id);
@@ -26,13 +26,13 @@ function route(robot, w, i) {
   const [fa, fb] = [partOf(w.from), partOf(w.to)];
   const j = new THREE.Vector3(((i % 5) - 2) * 1.6, ((i % 3) - 1) * 1.4, ((i % 4) - 1.5) * 1.8);
   const V = (x, y, z) => new THREE.Vector3(x, y, z).add(j);
-  const arm = /^(st|mg)-([RL])-(\d|J(\d))/.exec(fb);
+  const arm = /^(st|mg)-([RL])-(J\dT?|\d)/.exec(fb);
 
   if (arm) {
     const S = arm[2];
     const s = S === 'R' ? -1 : 1;
-    const level = arm[4] ? reach[arm[4]] : 6;
-    const from = /^st-[RL]-J(\d)/.exec(fa);
+    const level = reach[arm[3]] ?? 6; // finger servos sit in the sleeve
+    const from = /^st-[RL]-(J\dT?)/.exec(fa);
     const via = (from ? LEVELS.slice(reach[from[1]], level + 1) : LEVELS.slice(0, level + 1)).map((n) => at(`way-${S}:${n}`).add(j));
     const lead = from ? [] : [a.clone().add(new THREE.Vector3(0, 0, -12)), V(s * 95, a.y, Z - 5),
       V(s * 95, 268, Z - 5), V(s * 86, 296, Z - 22)];

@@ -17,12 +17,15 @@ const totals = (title, key) =>
 export function setupBom(app) {
   const upgrade = parts.bom.filter((r) => r.upgrade === 'two-arm');
   const needed = upgrade.filter((r) => !r.optional);
+  const twist = parts.bom.filter((r) => r.upgrade === 'twist');
+  const oneArm = total(parts.bom) - total(upgrade) - total(twist);
   const status = h('span', { class: 'hint' });
   $('#tab-bom').replaceChildren(
     h('div', { class: 'callout' },
       h('h2', {}, `Two-arm upgrade: +${money(total(needed))}`),
       h('p', {}, `Needed: ${needed.map((r) => `${r.item} (${money(r.est_cost)})`).join('; ')}. Optional: ${money(total(upgrade) - total(needed))} of extra fuse holders if the first kit runs short.`),
-      h('p', {}, `One-arm list: ${money(total(parts.bom) - total(upgrade))}. With both arms: ${money(total(parts.bom) - total(upgrade) + total(needed))} (estimates).`)),
+      h('p', {}, `Original one-arm list: ${money(oneArm)}. With both arms: ${money(oneArm + total(needed))}. With both arms and the twist servos: ${money(oneArm + total(needed) + total(twist))} (estimates).`)),
+    h('div', { class: 'callout' }, h('h2', {}, `Upper-arm twist upgrade: +${money(total(twist))}`), twist.map((r) => h('p', {}, `${r.item}. ${r.notes}`))),
     h('div', { class: 'cards' }, totals('By status', 'status'), totals('By section', 'section')),
     h('h2', {}, 'Parts list'),
     table(['Item', 'Status', 'Qty', 'Est. cost', 'Section', 'Notes', 'Size source', 'Link'],
