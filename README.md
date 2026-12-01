@@ -44,7 +44,9 @@ Import the GitHub repo in Vercel. It detects Vite; build command `npm run build`
 - STLs are concept level; final CAD will be done in Fusion 360. Measure every bought part first (`approx` in the data).
 - The torso halves (350 mm) are larger than a 256 mm print bed and need splitting.
 - Each arm has a sixth bus servo, J2T (upper-arm twist, IDs 6 and 16). Without it the chest is out of reach. The bus chain on each arm is 1 → 2 → 6 → 3 → 4 → 5.
-- J2T adds two ST3215 servos (≈ $61.98), uses up the spare, raises shoulder torque and pushes the worst-case 12 V draw well past 29 A (see the Checks tab).
+- J2T adds two ST3215 servos (≈ $61.98), raises shoulder torque and pushes the worst-case 12 V draw well past 29 A (see the Checks tab). Set a torque limit in the servo settings.
+- The J2T servo pocket and the J3 elbow bracket only butt against the upper-arm tubes: add screws or merge them in Fusion.
+- Cables crossing J2T and J4 need a slack loop, which the model does not show.
 - Joint ranges in use: wrist bend ±90°, shoulder lift to −30°, elbow to 150°, twist ±90°.
 - The J1 support bearing sits on the output side of the servo, because a rear yoke cannot pass through the torso wall.
 - Not tested on a Chromebook. On a Mac the model draws in about 450 draw calls; slower machines get a low-power mode.
