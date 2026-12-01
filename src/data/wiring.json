@@ -1,0 +1,521 @@
+{
+  "meta": {
+    "colour_key": {
+      "AC live": "#8B4513",
+      "AC neutral": "#1f5fbf",
+      "AC ground": "green/yellow",
+      "12 V": "#d62828",
+      "5 V": "#f28c28",
+      "GND": "#111111",
+      "I2C SDA": "#2563eb",
+      "I2C SCL": "#eab308",
+      "Servo bus": "#f5f5f5",
+      "PWM": "per-channel signal colours",
+      "E-stop control": "#7c3aed",
+      "USB": "#888888"
+    },
+    "endpoint_format": "<part or instance id>:<terminal>",
+    "virtual_parts": {
+      "bus-12v": "Switched 12 V distribution (see gaps.bus-terminals)",
+      "bus-gnd": "Common ground bus (see gaps.bus-terminals)",
+      "fuse-F1": "fuse-kit",
+      "fuse-F2": "fuse-kit",
+      "fuse-F3": "fuse-kit",
+      "fuse-F4": "fuse-kit",
+      "rpi4-psu": "rpi4 (its USB-C supply)"
+    }
+  },
+  "wires": [
+    {
+      "id": "AC-L",
+      "from": "ac-cord:live",
+      "to": "psu:L",
+      "signal": "AC live",
+      "gauge": "16 AWG",
+      "color": "#8B4513",
+      "group": "ac",
+      "note": "Adult wires the AC side. PSU switch set to 115 V."
+    },
+    {
+      "id": "AC-N",
+      "from": "ac-cord:neutral",
+      "to": "psu:N",
+      "signal": "AC neutral",
+      "gauge": "16 AWG",
+      "color": "#1f5fbf",
+      "group": "ac"
+    },
+    {
+      "id": "AC-E",
+      "from": "ac-cord:ground",
+      "to": "psu:FG",
+      "signal": "AC ground",
+      "gauge": "16 AWG",
+      "color": "#9acd32",
+      "group": "ac",
+      "stripe": "#ffd400"
+    },
+    {
+      "id": "AC-E-CASE",
+      "from": "psu:FG",
+      "to": "psu:case",
+      "signal": "AC ground (case bond)",
+      "gauge": "16 AWG",
+      "color": "#9acd32",
+      "group": "ac",
+      "stripe": "#ffd400"
+    },
+    {
+      "id": "P12-F1",
+      "from": "psu:+V",
+      "to": "fuse-F1:in",
+      "signal": "12 V main",
+      "gauge": "16 AWG",
+      "color": "#d62828",
+      "group": "12v"
+    },
+    {
+      "id": "P12-F1-RLY",
+      "from": "fuse-F1:out",
+      "to": "relay:30",
+      "signal": "12 V main",
+      "gauge": "16 AWG",
+      "color": "#d62828",
+      "group": "12v"
+    },
+    {
+      "id": "P12-BUS",
+      "from": "relay:87",
+      "to": "bus-12v:in",
+      "signal": "12 V servo bus (switched)",
+      "gauge": "16 AWG",
+      "color": "#d62828",
+      "group": "12v"
+    },
+    {
+      "id": "ES-F2",
+      "from": "psu:+V",
+      "to": "fuse-F2:in",
+      "signal": "E-stop control 12 V",
+      "gauge": "22 AWG",
+      "color": "#7c3aed",
+      "group": "estop"
+    },
+    {
+      "id": "ES-NC",
+      "from": "fuse-F2:out",
+      "to": "estop:NC1",
+      "signal": "E-stop control",
+      "gauge": "22 AWG",
+      "color": "#7c3aed",
+      "group": "estop"
+    },
+    {
+      "id": "ES-COIL",
+      "from": "estop:NC2",
+      "to": "relay:86",
+      "signal": "Relay coil +",
+      "gauge": "22 AWG",
+      "color": "#7c3aed",
+      "group": "estop",
+      "note": "Pressing e-stop opens NC → coil drops → 87 dead. Pi stays on."
+    },
+    {
+      "id": "ES-85",
+      "from": "relay:85",
+      "to": "psu:-V",
+      "signal": "Relay coil −",
+      "gauge": "22 AWG",
+      "color": "#111111",
+      "group": "gnd"
+    },
+    {
+      "id": "GND-MAIN",
+      "from": "psu:-V",
+      "to": "bus-gnd:in",
+      "signal": "Common ground",
+      "gauge": "16 AWG",
+      "color": "#111111",
+      "group": "gnd"
+    },
+    {
+      "id": "P12-F3",
+      "from": "bus-12v:out1",
+      "to": "fuse-F3:in",
+      "signal": "12 V",
+      "gauge": "16 AWG",
+      "color": "#d62828",
+      "group": "12v"
+    },
+    {
+      "id": "P12-DRV",
+      "from": "fuse-F3:out",
+      "to": "bus-driver:V+",
+      "signal": "12 V servo power",
+      "gauge": "16 AWG",
+      "color": "#d62828",
+      "group": "12v"
+    },
+    {
+      "id": "GND-DRV",
+      "from": "bus-gnd:out1",
+      "to": "bus-driver:V-",
+      "signal": "GND",
+      "gauge": "16 AWG",
+      "color": "#111111",
+      "group": "gnd"
+    },
+    {
+      "id": "USB-DRV",
+      "from": "rpi4:USB2",
+      "to": "bus-driver:USB-C",
+      "signal": "USB serial (jumper B = USB)",
+      "gauge": "USB cable",
+      "color": "#888888",
+      "group": "usb",
+      "note": "Set the driver board jumper cap to position B for USB (Waveshare wiki)."
+    },
+    {
+      "id": "BUS-R-0",
+      "from": "bus-driver:PORT1",
+      "to": "st-R-J1:A",
+      "signal": "Servo bus → ID 1",
+      "gauge": "ST 3-pin (GND/V/D)",
+      "color": "#f5f5f5",
+      "group": "servo-bus",
+      "side": "right"
+    },
+    {
+      "id": "BUS-R-1",
+      "from": "st-R-J1:B",
+      "to": "st-R-J2:A",
+      "signal": "Servo bus ID 1 → 2",
+      "gauge": "ST 3-pin (GND/V/D)",
+      "color": "#f5f5f5",
+      "group": "servo-bus",
+      "side": "right"
+    },
+    {
+      "id": "BUS-R-2",
+      "from": "st-R-J2:B",
+      "to": "st-R-J3:A",
+      "signal": "Servo bus ID 2 → 3",
+      "gauge": "ST 3-pin (GND/V/D)",
+      "color": "#f5f5f5",
+      "group": "servo-bus",
+      "side": "right"
+    },
+    {
+      "id": "BUS-R-3",
+      "from": "st-R-J3:B",
+      "to": "st-R-J4:A",
+      "signal": "Servo bus ID 3 → 4",
+      "gauge": "ST 3-pin (GND/V/D)",
+      "color": "#f5f5f5",
+      "group": "servo-bus",
+      "side": "right"
+    },
+    {
+      "id": "BUS-R-4",
+      "from": "st-R-J4:B",
+      "to": "st-R-J5:A",
+      "signal": "Servo bus ID 4 → 5",
+      "gauge": "ST 3-pin (GND/V/D)",
+      "color": "#f5f5f5",
+      "group": "servo-bus",
+      "side": "right"
+    },
+    {
+      "id": "BUS-L-0",
+      "from": "bus-driver:PORT2",
+      "to": "st-L-J1:A",
+      "signal": "Servo bus → ID 11",
+      "gauge": "ST 3-pin (GND/V/D)",
+      "color": "#f5f5f5",
+      "group": "servo-bus",
+      "side": "left"
+    },
+    {
+      "id": "BUS-L-1",
+      "from": "st-L-J1:B",
+      "to": "st-L-J2:A",
+      "signal": "Servo bus ID 11 → 12",
+      "gauge": "ST 3-pin (GND/V/D)",
+      "color": "#f5f5f5",
+      "group": "servo-bus",
+      "side": "left"
+    },
+    {
+      "id": "BUS-L-2",
+      "from": "st-L-J2:B",
+      "to": "st-L-J3:A",
+      "signal": "Servo bus ID 12 → 13",
+      "gauge": "ST 3-pin (GND/V/D)",
+      "color": "#f5f5f5",
+      "group": "servo-bus",
+      "side": "left"
+    },
+    {
+      "id": "BUS-L-3",
+      "from": "st-L-J3:B",
+      "to": "st-L-J4:A",
+      "signal": "Servo bus ID 13 → 14",
+      "gauge": "ST 3-pin (GND/V/D)",
+      "color": "#f5f5f5",
+      "group": "servo-bus",
+      "side": "left"
+    },
+    {
+      "id": "BUS-L-4",
+      "from": "st-L-J4:B",
+      "to": "st-L-J5:A",
+      "signal": "Servo bus ID 14 → 15",
+      "gauge": "ST 3-pin (GND/V/D)",
+      "color": "#f5f5f5",
+      "group": "servo-bus",
+      "side": "left"
+    },
+    {
+      "id": "P12-F4",
+      "from": "bus-12v:out2",
+      "to": "fuse-F4:in",
+      "signal": "12 V",
+      "gauge": "16 AWG",
+      "color": "#d62828",
+      "group": "12v"
+    },
+    {
+      "id": "P12-BUCK",
+      "from": "fuse-F4:out",
+      "to": "buck-5v:IN+",
+      "signal": "12 V buck input",
+      "gauge": "16 AWG",
+      "color": "#d62828",
+      "group": "12v"
+    },
+    {
+      "id": "GND-BUCK",
+      "from": "bus-gnd:out2",
+      "to": "buck-5v:IN-",
+      "signal": "GND",
+      "gauge": "16 AWG",
+      "color": "#111111",
+      "group": "gnd"
+    },
+    {
+      "id": "P5-PCA",
+      "from": "buck-5v:OUT+",
+      "to": "pca9685:V+",
+      "signal": "5 V servo power",
+      "gauge": "16 AWG",
+      "color": "#f28c28",
+      "group": "5v"
+    },
+    {
+      "id": "GND-PCA",
+      "from": "buck-5v:OUT-",
+      "to": "pca9685:GND-terminal",
+      "signal": "GND (servo)",
+      "gauge": "16 AWG",
+      "color": "#111111",
+      "group": "gnd"
+    },
+    {
+      "id": "PWM-R-1",
+      "from": "pca9685:CH0",
+      "to": "mg-R-1:lead",
+      "signal": "PWM ch 0 (+5 V, GND in same lead)",
+      "gauge": "3-wire servo lead (brown GND, red V+, orange PWM)",
+      "color": "#e6194b",
+      "group": "pwm",
+      "side": "right"
+    },
+    {
+      "id": "PWM-R-2",
+      "from": "pca9685:CH1",
+      "to": "mg-R-2:lead",
+      "signal": "PWM ch 1 (+5 V, GND in same lead)",
+      "gauge": "3-wire servo lead (brown GND, red V+, orange PWM)",
+      "color": "#3cb44b",
+      "group": "pwm",
+      "side": "right"
+    },
+    {
+      "id": "PWM-R-3",
+      "from": "pca9685:CH2",
+      "to": "mg-R-3:lead",
+      "signal": "PWM ch 2 (+5 V, GND in same lead)",
+      "gauge": "3-wire servo lead (brown GND, red V+, orange PWM)",
+      "color": "#4363d8",
+      "group": "pwm",
+      "side": "right"
+    },
+    {
+      "id": "PWM-R-4",
+      "from": "pca9685:CH3",
+      "to": "mg-R-4:lead",
+      "signal": "PWM ch 3 (+5 V, GND in same lead)",
+      "gauge": "3-wire servo lead (brown GND, red V+, orange PWM)",
+      "color": "#f58231",
+      "group": "pwm",
+      "side": "right"
+    },
+    {
+      "id": "PWM-R-5",
+      "from": "pca9685:CH4",
+      "to": "mg-R-5:lead",
+      "signal": "PWM ch 4 (+5 V, GND in same lead)",
+      "gauge": "3-wire servo lead (brown GND, red V+, orange PWM)",
+      "color": "#911eb4",
+      "group": "pwm",
+      "side": "right"
+    },
+    {
+      "id": "PWM-R-6",
+      "from": "pca9685:CH5",
+      "to": "mg-R-6:lead",
+      "signal": "PWM ch 5 (+5 V, GND in same lead)",
+      "gauge": "3-wire servo lead (brown GND, red V+, orange PWM)",
+      "color": "#42d4f4",
+      "group": "pwm",
+      "side": "right"
+    },
+    {
+      "id": "PWM-R-7",
+      "from": "pca9685:CH6",
+      "to": "mg-R-7:lead",
+      "signal": "PWM ch 6 (+5 V, GND in same lead)",
+      "gauge": "3-wire servo lead (brown GND, red V+, orange PWM)",
+      "color": "#f032e6",
+      "group": "pwm",
+      "side": "right"
+    },
+    {
+      "id": "PWM-L-1",
+      "from": "pca9685:CH8",
+      "to": "mg-L-1:lead",
+      "signal": "PWM ch 8 (+5 V, GND in same lead)",
+      "gauge": "3-wire servo lead (brown GND, red V+, orange PWM)",
+      "color": "#e6194b",
+      "group": "pwm",
+      "side": "left"
+    },
+    {
+      "id": "PWM-L-2",
+      "from": "pca9685:CH9",
+      "to": "mg-L-2:lead",
+      "signal": "PWM ch 9 (+5 V, GND in same lead)",
+      "gauge": "3-wire servo lead (brown GND, red V+, orange PWM)",
+      "color": "#3cb44b",
+      "group": "pwm",
+      "side": "left"
+    },
+    {
+      "id": "PWM-L-3",
+      "from": "pca9685:CH10",
+      "to": "mg-L-3:lead",
+      "signal": "PWM ch 10 (+5 V, GND in same lead)",
+      "gauge": "3-wire servo lead (brown GND, red V+, orange PWM)",
+      "color": "#4363d8",
+      "group": "pwm",
+      "side": "left"
+    },
+    {
+      "id": "PWM-L-4",
+      "from": "pca9685:CH11",
+      "to": "mg-L-4:lead",
+      "signal": "PWM ch 11 (+5 V, GND in same lead)",
+      "gauge": "3-wire servo lead (brown GND, red V+, orange PWM)",
+      "color": "#f58231",
+      "group": "pwm",
+      "side": "left"
+    },
+    {
+      "id": "PWM-L-5",
+      "from": "pca9685:CH12",
+      "to": "mg-L-5:lead",
+      "signal": "PWM ch 12 (+5 V, GND in same lead)",
+      "gauge": "3-wire servo lead (brown GND, red V+, orange PWM)",
+      "color": "#911eb4",
+      "group": "pwm",
+      "side": "left"
+    },
+    {
+      "id": "PWM-L-6",
+      "from": "pca9685:CH13",
+      "to": "mg-L-6:lead",
+      "signal": "PWM ch 13 (+5 V, GND in same lead)",
+      "gauge": "3-wire servo lead (brown GND, red V+, orange PWM)",
+      "color": "#42d4f4",
+      "group": "pwm",
+      "side": "left"
+    },
+    {
+      "id": "PWM-L-7",
+      "from": "pca9685:CH14",
+      "to": "mg-L-7:lead",
+      "signal": "PWM ch 14 (+5 V, GND in same lead)",
+      "gauge": "3-wire servo lead (brown GND, red V+, orange PWM)",
+      "color": "#f032e6",
+      "group": "pwm",
+      "side": "left"
+    },
+    {
+      "id": "I2C-VCC",
+      "from": "rpi4:pin1",
+      "to": "pca9685:VCC",
+      "signal": "3.3 V logic",
+      "gauge": "F-F jumper",
+      "color": "#f28c28",
+      "group": "logic",
+      "note": "Pin 1 = 3.3 V (not 5 V).",
+      "color_override": "#f59e0b"
+    },
+    {
+      "id": "I2C-GND",
+      "from": "rpi4:pin6",
+      "to": "pca9685:GND",
+      "signal": "GND (logic)",
+      "gauge": "F-F jumper",
+      "color": "#111111",
+      "group": "gnd",
+      "note": "PCA9685 logic GND and servo GND are tied on the board → Pi and servo power share a common ground."
+    },
+    {
+      "id": "I2C-SDA",
+      "from": "rpi4:pin3",
+      "to": "pca9685:SDA",
+      "signal": "I2C SDA (GPIO2)",
+      "gauge": "F-F jumper",
+      "color": "#2563eb",
+      "group": "logic"
+    },
+    {
+      "id": "I2C-SCL",
+      "from": "rpi4:pin5",
+      "to": "pca9685:SCL",
+      "signal": "I2C SCL (GPIO3)",
+      "gauge": "F-F jumper",
+      "color": "#eab308",
+      "group": "logic"
+    },
+    {
+      "id": "PI-PWR",
+      "from": "rpi4-psu:USB-C",
+      "to": "rpi4:USB-C",
+      "signal": "Pi 5 V (own wall supply)",
+      "gauge": "USB-C cable",
+      "color": "#888888",
+      "group": "usb"
+    },
+    {
+      "id": "USB-MIC",
+      "from": "usb-mic:USB",
+      "to": "rpi4:USB1",
+      "signal": "USB audio",
+      "gauge": "USB cable",
+      "color": "#888888",
+      "group": "usb"
+    }
+  ]
+}

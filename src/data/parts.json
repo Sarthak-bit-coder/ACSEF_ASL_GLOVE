@@ -1,0 +1,1041 @@
+{
+  "meta": {
+    "project": "SignSense",
+    "version": "0.1-phase1",
+    "units": "mm",
+    "updated": "2026-11-30",
+    "status_colours": {
+      "Have": "green",
+      "Ordered": "blue",
+      "TBD": "amber",
+      "Needed for arm 2": "purple"
+    },
+    "notes": [
+      "Bench design: nothing has been built or tested yet.",
+      "dimension_source \"datasheet\" = published drawing/listing; \"approx\" = estimate, measure before printing.",
+      "Prices are estimates from our parts list."
+    ],
+    "bracket_rules": {
+      "clearance_mm": 0.3,
+      "min_wall_mm": 2.4
+    }
+  },
+  "bom": [
+    {
+      "id": "rpi4",
+      "item": "Raspberry Pi 4 + USB-C power supply",
+      "status": "Have",
+      "qty": "1",
+      "est_cost": 0,
+      "link": "",
+      "section": "Computer & audio",
+      "notes": "Arun's",
+      "inModel": true,
+      "quantity_in_model": 1,
+      "assembly": "electronics-tray",
+      "bracket": "BR-TRAY-PI4",
+      "dimensions_mm": {
+        "board": [
+          85,
+          56,
+          1.4
+        ],
+        "height_with_ports": 17,
+        "mount_holes": "M2.5, 58 × 49 spacing, 3.5 from edges"
+      },
+      "dimension_source": "datasheet",
+      "dimension_notes": "Board and hole pattern from the official Raspberry Pi 4 mechanical drawing. Height with ports ≈ 17 is approximate."
+    },
+    {
+      "id": "microsd",
+      "item": "microSD card",
+      "status": "Have",
+      "qty": "1",
+      "est_cost": 0,
+      "link": "",
+      "section": "Computer & audio",
+      "notes": "Checked",
+      "inModel": true,
+      "quantity_in_model": 1,
+      "assembly": "electronics-tray",
+      "bracket": "BR-TRAY-PI4",
+      "dimensions_mm": {
+        "card": [
+          15,
+          11,
+          1
+        ]
+      },
+      "dimension_source": "datasheet"
+    },
+    {
+      "id": "usb-mic",
+      "item": "USB microphone (with headphone jack)",
+      "status": "Have",
+      "qty": "1",
+      "est_cost": 0,
+      "link": "",
+      "section": "Computer & audio",
+      "notes": "Run the mic test on the Pi to confirm it works",
+      "inModel": true,
+      "quantity_in_model": 1,
+      "assembly": "base",
+      "bracket": "BR-BASE-MIC",
+      "dimensions_mm": {
+        "body": [
+          60,
+          25,
+          20
+        ]
+      },
+      "dimension_source": "approx",
+      "dimension_notes": "Model unknown. Measure it and update. Clipped to the front-left edge of the base, away from the chest touch target and the arm sweep."
+    },
+    {
+      "id": "tools",
+      "item": "Soldering iron, multimeter, wire cutters",
+      "status": "Have",
+      "qty": "1 set",
+      "est_cost": 0,
+      "link": "",
+      "section": "Tools & safety",
+      "notes": "Checked (not in model)",
+      "inModel": false
+    },
+    {
+      "id": "goggles",
+      "item": "Safety goggles",
+      "status": "Have",
+      "qty": "3",
+      "est_cost": 0,
+      "link": "",
+      "section": "Tools & safety",
+      "notes": "Confirm \"Z87\" is printed on the frame (not in model)",
+      "inModel": false
+    },
+    {
+      "id": "printer",
+      "item": "3D printer",
+      "status": "Have",
+      "qty": "1",
+      "est_cost": 0,
+      "link": "",
+      "section": "Tools & safety",
+      "notes": "Arun's (not in model)",
+      "inModel": false
+    },
+    {
+      "id": "arduino-uno",
+      "item": "Arduino Uno",
+      "status": "Have",
+      "qty": "1",
+      "est_cost": 0,
+      "link": "",
+      "section": "Tools & safety",
+      "notes": "Shreyank's spare; no longer part of the design (not in model)",
+      "inModel": false
+    },
+    {
+      "id": "st3215",
+      "item": "Waveshare ST3215 servo, 30 kg·cm @ 12 V (wrist + arm)",
+      "status": "Ordered",
+      "qty": "5",
+      "est_cost": 154.95,
+      "link": "https://www.amazon.com/waveshare-Precision-Programmable-Magnetic-Switchable/dp/B0CFY52HVV",
+      "section": "Servos & drivers",
+      "notes": "In cart: 5 × $30.99, arrives Dec 11. Recommend 6 (1 spare)",
+      "inModel": true,
+      "quantity_in_model": 10,
+      "assembly": "arms",
+      "bracket": "BR-{R|L}-J{1..5}-*",
+      "dimensions_mm": {
+        "body_with_tabs": [
+          45.2,
+          24.7,
+          35
+        ],
+        "spline": "metal 25T-style output, horn Ø ≈ 20 (approx)",
+        "mass_g": 55
+      },
+      "dimension_source": "datasheet",
+      "dimension_notes": "45.2 × 24.7 × 35 from DFRobot/Waveshare listings and the Waveshare manual (45.22 × 35 × 24.72). Mass: listings disagree (55 g vs 69 g); the torque check uses 69 g to be safe. Horn diameter and screw-hole positions are NOT published in text: approx until we measure a servo on Dec 11.",
+      "electrical": {
+        "voltage_v": 12,
+        "stall_current_a": 2.7,
+        "no_load_current_a": 0.2,
+        "stall_torque_kgcm": 30,
+        "source": "Waveshare product page (12 V version)"
+      }
+    },
+    {
+      "id": "bus-driver",
+      "item": "Waveshare Serial Bus Servo Driver Board",
+      "status": "Ordered",
+      "qty": "1",
+      "est_cost": 16.15,
+      "link": "https://www.amazon.com/Waveshare-Integrates-Control-Applicable-Integrate/dp/B0CJ6TP3TP",
+      "section": "Servos & drivers",
+      "notes": "Arrives Dec 11. Feed 12 V through the green screw terminal",
+      "inModel": true,
+      "quantity_in_model": 1,
+      "assembly": "electronics-tray",
+      "bracket": "BR-TRAY-BUSDRV",
+      "dimensions_mm": {
+        "board": [
+          42,
+          33,
+          1.6
+        ],
+        "height_with_parts": 12,
+        "mount_holes": "Ø2.5, 37 × 28 spacing"
+      },
+      "dimension_source": "datasheet",
+      "dimension_notes": "42 × 33 board and 37 × 28 hole spacing from the Waveshare wiki. Component height is approx.",
+      "electrical": {
+        "input_v": "9–12.6 (match servo voltage)",
+        "max_current_a": null,
+        "usb_mode": "Jumper cap on position B = USB (Type-C to Pi). Position A = UART.",
+        "source": "Waveshare wiki (Bus Servo Adapter / Serial Bus Servo Driver Board)"
+      }
+    },
+    {
+      "id": "mg90s",
+      "item": "MG90S micro servos, 10-pack (fingers)",
+      "status": "Have",
+      "qty": "1 pack",
+      "est_cost": 22,
+      "link": "https://www.amazon.com/Motor-Metal-Helicopter-Servos-Arduino-Project/dp/B0DFXY714F",
+      "section": "Servos & drivers",
+      "notes": "7 used + 3 spares",
+      "inModel": true,
+      "quantity_in_model": 14,
+      "assembly": "forearms",
+      "bracket": "BR-{R|L}-FA-MG90S-{1..7}",
+      "dimensions_mm": {
+        "body": [
+          22.8,
+          12.2,
+          28.5
+        ],
+        "across_tabs": 32.5,
+        "tab_hole_spacing": 27.5,
+        "mass_g": 13.4
+      },
+      "dimension_source": "datasheet",
+      "dimension_notes": "Body 22.8 × 12.2 × 28.5 and 13.4 g agree across TowerPro clone datasheets. Tab width 32.5 and hole spacing 27.5 are approx (clones vary).",
+      "electrical": {
+        "voltage_v": 5,
+        "stall_current_a": 0.75,
+        "typical_moving_current_a": 0.25,
+        "idle_current_a": 0.01,
+        "source": "Stall 0.70–0.86 A depending on datasheet/voltage; 0.75 A used. Moving current is approx."
+      }
+    },
+    {
+      "id": "pca9685",
+      "item": "PCA9685 16-channel PWM driver",
+      "status": "Ordered",
+      "qty": "1",
+      "est_cost": 6.99,
+      "link": "https://www.amazon.com/PCA9685-Controller-Interface-Arduino-Raspberry/dp/B07ZNJRVHL",
+      "section": "Servos & drivers",
+      "notes": "Controls the finger servos over I2C",
+      "inModel": true,
+      "quantity_in_model": 1,
+      "assembly": "electronics-tray",
+      "bracket": "BR-TRAY-PCA9685",
+      "dimensions_mm": {
+        "board": [
+          62.5,
+          25.4,
+          3
+        ],
+        "height_with_headers": 14,
+        "mount_holes": "Ø2.5 at the 4 corners (approx)"
+      },
+      "dimension_source": "approx",
+      "dimension_notes": "62.5 × 25.4 is the Adafruit #815 reference board. Ours is an Amazon clone of it; hole positions are approx until measured."
+    },
+    {
+      "id": "buck-5v",
+      "item": "TPT Solar 12 V to 5 V step-down converter, 5 A (fixed, fused)",
+      "status": "Ordered",
+      "qty": "1",
+      "est_cost": 14.99,
+      "link": "https://www.amazon.com/Converter-Waterproof-Terminal-Vehicle-System/dp/B0BLH3G3F4",
+      "section": "Servos & drivers",
+      "notes": "Input after the relay; 5 V out to PCA9685 V+/GND",
+      "inModel": true,
+      "quantity_in_model": 1,
+      "assembly": "electronics-tray",
+      "bracket": "BR-TRAY-BUCK",
+      "dimensions_mm": {
+        "body": [
+          66,
+          60,
+          22
+        ]
+      },
+      "dimension_source": "approx",
+      "dimension_notes": "No TPT drawing found. Size taken from a similar potted 12→5 V 5 A IP67 converter. Measure on arrival.",
+      "electrical": {
+        "output_v": 5,
+        "max_current_a": 5
+      }
+    },
+    {
+      "id": "psu",
+      "item": "Mean Well LRS-350-12 power supply (12 V, 29 A)",
+      "status": "Ordered",
+      "qty": "1",
+      "est_cost": 31,
+      "link": "https://www.amazon.com/Mean-LRS-350-12-Switching-Power-Supply/dp/B0723C15SQ",
+      "section": "Power & safety",
+      "notes": "Arrives Dec 3. Set switch to 115 V. Adult wires the AC side",
+      "inModel": true,
+      "quantity_in_model": 1,
+      "assembly": "base",
+      "bracket": "BR-BASE-PSU",
+      "dimensions_mm": {
+        "body": [
+          215,
+          115,
+          30
+        ],
+        "mount_holes": "M4 underside/side (pattern approx)"
+      },
+      "dimension_source": "datasheet",
+      "dimension_notes": "Body size from the Mean Well LRS-350 spec. Hole pattern approx until checked against the datasheet drawing.",
+      "electrical": {
+        "output_v": 12,
+        "max_current_a": 29
+      }
+    },
+    {
+      "id": "ac-cord",
+      "item": "3-prong power cord, open end, 16 AWG",
+      "status": "Ordered",
+      "qty": "1",
+      "est_cost": 8.99,
+      "link": "https://www.amazon.com/wininks-Wiring-Replacement-Stripped-16AWG-6FT/dp/B0DKH678ZQ",
+      "section": "Power & safety",
+      "notes": "Connect the ground wire",
+      "inModel": true,
+      "quantity_in_model": 1,
+      "assembly": "base",
+      "bracket": "BR-BASE-PSU",
+      "dimensions_mm": {
+        "cable_od": 7,
+        "length": 1830
+      },
+      "dimension_source": "approx"
+    },
+    {
+      "id": "estop",
+      "item": "22 mm latching e-stop, 1NO+1NC",
+      "status": "TBD",
+      "qty": "1",
+      "est_cost": 12,
+      "link": "https://www.amazon.com/22MM-Latching-Emergency-Stop-Button/dp/B0GY89KHG7",
+      "section": "Power & safety",
+      "notes": "Use the NC contact to drive the relay coil",
+      "inModel": true,
+      "quantity_in_model": 1,
+      "assembly": "base",
+      "bracket": "BR-BASE-ESTOP",
+      "dimensions_mm": {
+        "panel_hole": 22,
+        "head_dia": 40,
+        "depth_behind_panel": 45
+      },
+      "dimension_source": "approx",
+      "dimension_notes": "22 mm panel hole is the standard size. Head Ø and depth are approx."
+    },
+    {
+      "id": "relay",
+      "item": "12 V 30/40 A car relay + harness (Hamolar 2-pack)",
+      "status": "TBD",
+      "qty": "1",
+      "est_cost": 10,
+      "link": "https://www.amazon.com/Hamolar-Pack-Relay-SPDT-Harness/dp/B093GMF6M1",
+      "section": "Power & safety",
+      "notes": "E-stop drives the coil (86/85); 30 → 87 carries servo power",
+      "inModel": true,
+      "quantity_in_model": 1,
+      "assembly": "electronics-tray",
+      "bracket": "BR-TRAY-RELAY",
+      "dimensions_mm": {
+        "body": [
+          28,
+          28,
+          25
+        ],
+        "socket_body": [
+          32,
+          32,
+          22
+        ]
+      },
+      "dimension_source": "approx",
+      "dimension_notes": "ISO mini relay; Hamolar does not publish a drawing."
+    },
+    {
+      "id": "fuse-kit",
+      "item": "Inline fuse holders + assorted fuses",
+      "status": "Ordered",
+      "qty": "1 kit",
+      "est_cost": 10.99,
+      "link": "https://www.amazon.com/VicVan-Pack-Inline-Fuse-Holder/dp/B0CLK77GYN",
+      "section": "Power & safety",
+      "notes": "Pick fuse size from measured current draw",
+      "inModel": true,
+      "quantity_in_model": 4,
+      "assembly": "electronics-tray",
+      "bracket": "BR-TRAY-FUSES",
+      "dimensions_mm": {
+        "holder": [
+          60,
+          22,
+          14
+        ]
+      },
+      "dimension_source": "approx",
+      "fuses": [
+        {
+          "id": "F1",
+          "name": "Main",
+          "location": "PSU +V → relay 30",
+          "rating_a": "pick from measured current draw"
+        },
+        {
+          "id": "F2",
+          "name": "Control (small)",
+          "location": "PSU +V → e-stop NC → relay 86",
+          "rating_a": "pick from measured current draw"
+        },
+        {
+          "id": "F3",
+          "name": "ST3215 bus",
+          "location": "12 V bus → bus driver board",
+          "rating_a": "pick from measured current draw"
+        },
+        {
+          "id": "F4",
+          "name": "Buck input",
+          "location": "12 V bus → buck input",
+          "rating_a": "pick from measured current draw"
+        }
+      ]
+    },
+    {
+      "id": "jumpers-ff",
+      "item": "ELEGOO 40pcs 20 cm Female-to-Female jumper wires",
+      "status": "Ordered",
+      "qty": "1",
+      "est_cost": 4.47,
+      "link": "https://www.amazon.com/ELEGOO-Female-Jumper-Dupont-Ribbon/dp/B0H6F428L1",
+      "section": "Power & safety",
+      "notes": "Pi to PCA9685",
+      "inModel": true,
+      "quantity_in_model": 4,
+      "assembly": "wiring",
+      "bracket": null,
+      "dimensions_mm": {
+        "length": 200
+      },
+      "dimension_source": "datasheet"
+    },
+    {
+      "id": "wire-16awg",
+      "item": "16 AWG silicone wire, red + black",
+      "status": "Ordered",
+      "qty": "25 ft each",
+      "est_cost": 19.98,
+      "link": "https://www.amazon.com/BNTECHGO-Gauge-Silicone-Wire-Temperature/dp/B01KCPKRHS",
+      "section": "Power & safety",
+      "notes": "12 V and 5 V power runs",
+      "inModel": true,
+      "quantity_in_model": 1,
+      "assembly": "wiring",
+      "bracket": null,
+      "dimensions_mm": {
+        "od": 2.3
+      },
+      "dimension_source": "approx"
+    },
+    {
+      "id": "pla",
+      "item": "Polymaker PLA Pro filament",
+      "status": "Have",
+      "qty": "2 kg",
+      "est_cost": 34,
+      "link": "https://www.amazon.com/Polymaker-PolyLite-PLA-Pro-Blue/dp/B099K2ZBMC",
+      "section": "Build materials",
+      "notes": "All printed parts",
+      "inModel": true,
+      "quantity_in_model": 1,
+      "assembly": "printed",
+      "bracket": null,
+      "material": {
+        "density_g_cm3": 1.24,
+        "infill": 0.3,
+        "colour": "Blue (slate)"
+      },
+      "dimension_source": "datasheet",
+      "dimension_notes": "Density 1.24 g/cm³ from the Polymaker PLA Pro data sheet. Infill 30% is our print setting."
+    },
+    {
+      "id": "screw-kit",
+      "item": "mxuteuk 500pcs stainless screw + nut kit (M2–M5)",
+      "status": "Ordered",
+      "qty": "1",
+      "est_cost": 3.99,
+      "link": "https://www.amazon.com/s?k=mxuteuk+500pcs+nut+and+bolt+assortment+kit",
+      "section": "Build materials",
+      "notes": "Pan heads with attached washers: size pockets for them",
+      "inModel": true,
+      "quantity_in_model": 1,
+      "assembly": "fasteners",
+      "bracket": null,
+      "dimensions_mm": {
+        "M2": {
+          "clearance_hole": 2.4,
+          "head_with_washer_dia": 5,
+          "head_height": 1.6,
+          "counterbore_dia": 5.6,
+          "counterbore_depth": 2
+        },
+        "M2.5": {
+          "clearance_hole": 2.9,
+          "head_with_washer_dia": 6,
+          "head_height": 2,
+          "counterbore_dia": 6.6,
+          "counterbore_depth": 2.4
+        },
+        "M3": {
+          "clearance_hole": 3.4,
+          "head_with_washer_dia": 7,
+          "head_height": 2.4,
+          "counterbore_dia": 7.6,
+          "counterbore_depth": 2.8
+        }
+      },
+      "dimension_source": "approx",
+      "dimension_notes": "Head-with-washer sizes are typical. Measure the kit with calipers and update before printing."
+    },
+    {
+      "id": "braid-50lb",
+      "item": "KastKing SuperPower braided line, 50 lb, 150 yd",
+      "status": "Ordered",
+      "qty": "1 spool",
+      "est_cost": 8.83,
+      "link": "https://www.amazon.com/KastKing-SuperPower-Braided-Fishing-Line/dp/B00C6OUDX2",
+      "section": "Build materials",
+      "notes": "Finger tendons",
+      "inModel": true,
+      "quantity_in_model": 14,
+      "assembly": "tendons",
+      "bracket": null,
+      "dimensions_mm": {
+        "line_dia": 0.36
+      },
+      "dimension_source": "approx"
+    },
+    {
+      "id": "bearing-kit",
+      "item": "Small ball bearing kit (623/624/625/693/683/682)",
+      "status": "Ordered",
+      "qty": "1",
+      "est_cost": 11.99,
+      "link": "https://www.amazon.com/Bearings-Miniature-Assortment-Skateboards-Electronics/dp/B0GGR164Z1",
+      "section": "Build materials",
+      "notes": "Joint support bearings",
+      "inModel": true,
+      "quantity_in_model": 10,
+      "assembly": "arms",
+      "bracket": null,
+      "dimensions_mm": {
+        "623": [
+          3,
+          10,
+          4
+        ],
+        "624": [
+          4,
+          13,
+          5
+        ],
+        "625": [
+          5,
+          16,
+          5
+        ],
+        "682": [
+          2,
+          5,
+          2.5
+        ],
+        "683": [
+          3,
+          7,
+          3
+        ],
+        "693": [
+          3,
+          8,
+          4
+        ]
+      },
+      "dimension_source": "datasheet",
+      "dimension_notes": "ID × OD × width, standard ISO miniature bearing sizes.",
+      "joint_selection": {
+        "J1": "625",
+        "J2": "625",
+        "J3": "624",
+        "J4": "693 (×2, sleeve)",
+        "J5": "623",
+        "finger_pulleys": "none (servo-supported)"
+      }
+    },
+    {
+      "id": "springs",
+      "item": "Extension spring assortment, 25 sizes",
+      "status": "Ordered",
+      "qty": "1",
+      "est_cost": 9.99,
+      "link": "https://amazon.com/Extension-Beesini-Assortment-Different-Individual/dp/B0CXJMNDDL",
+      "section": "Build materials",
+      "notes": "Finger return + shoulder counterbalance",
+      "inModel": true,
+      "quantity_in_model": 12,
+      "assembly": "tendons",
+      "bracket": null,
+      "dimension_source": "approx",
+      "dimension_notes": "Spring rates unknown; measure the assortment (hang a known mass) and record k."
+    },
+    {
+      "id": "plywood",
+      "item": "Baltic birch plywood, 3/4 in × 12 in × 24 in",
+      "status": "Have",
+      "qty": "1",
+      "est_cost": 20,
+      "link": "https://www.amazon.com/clp/B09PQNNVTR",
+      "section": "Build materials",
+      "notes": "Robot base",
+      "inModel": true,
+      "quantity_in_model": 1,
+      "assembly": "base",
+      "bracket": null,
+      "dimensions_mm": {
+        "board": [
+          610,
+          305,
+          18
+        ]
+      },
+      "dimension_source": "approx",
+      "dimension_notes": "Baltic birch sold as \"3/4 in\" is usually 18 mm (metric), not 19 mm. Using 18 until measured."
+    },
+    {
+      "id": "solder",
+      "item": "HUAREW lead-free rosin-core solder, 0.6 mm, 60 g",
+      "status": "Ordered",
+      "qty": "1",
+      "est_cost": 7.99,
+      "link": "https://www.amazon.com/s?k=HUAREW+lead+free+solder+0.6mm+60g",
+      "section": "Tools & safety",
+      "notes": "Not in model",
+      "inModel": false
+    },
+    {
+      "id": "c-clamps",
+      "item": "4 in C-clamps, 2-pack",
+      "status": "TBD",
+      "qty": "1",
+      "est_cost": 15,
+      "link": "https://www.amazon.com/C-Clamp-Industrial-Strength-Woodworking-Building/dp/B091NVZZ4Q",
+      "section": "Build materials",
+      "notes": "Clamp the base to the table",
+      "inModel": true,
+      "quantity_in_model": 2,
+      "assembly": "base",
+      "bracket": null,
+      "dimensions_mm": {
+        "opening": 102,
+        "frame": [
+          170,
+          110,
+          20
+        ]
+      },
+      "dimension_source": "approx"
+    },
+    {
+      "id": "st3215-arm2",
+      "item": "Waveshare ST3215 servo (second arm, +1 spare)",
+      "status": "Needed for arm 2",
+      "qty": "6",
+      "est_cost": 185.94,
+      "link": "https://www.amazon.com/waveshare-Precision-Programmable-Magnetic-Switchable/dp/B0CFY52HVV",
+      "section": "Servos & drivers",
+      "notes": "+5 for the left arm, +1 spare. ≈ $30.99 each.",
+      "inModel": false,
+      "upgrade": "two-arm",
+      "see": "st3215"
+    },
+    {
+      "id": "mg90s-arm2",
+      "item": "MG90S micro servos, 10-pack (second hand)",
+      "status": "Needed for arm 2",
+      "qty": "1 pack",
+      "est_cost": 22,
+      "link": "https://www.amazon.com/Motor-Metal-Helicopter-Servos-Arduino-Project/dp/B0DFXY714F",
+      "section": "Servos & drivers",
+      "notes": "14 finger servos total; 6 spares across both packs.",
+      "inModel": false,
+      "upgrade": "two-arm",
+      "see": "mg90s"
+    },
+    {
+      "id": "fuse-kit-arm2",
+      "item": "Extra inline fuse holders (only if the kit runs short)",
+      "status": "Needed for arm 2",
+      "qty": "1 kit",
+      "est_cost": 10.99,
+      "link": "https://www.amazon.com/VicVan-Pack-Inline-Fuse-Holder/dp/B0CLK77GYN",
+      "section": "Power & safety",
+      "notes": "Optional. Count the holders in the first kit before ordering.",
+      "inModel": false,
+      "upgrade": "two-arm",
+      "optional": true,
+      "see": "fuse-kit"
+    }
+  ],
+  "gaps": [
+    {
+      "id": "bus-terminals",
+      "item": "Power distribution: 12 V bus + ground bus (terminal strip or lever-nut blocks)",
+      "status": "TBD",
+      "qty": "2",
+      "est_cost": null,
+      "section": "Power & safety",
+      "notes": "NOT on the parts list. Wiring steps 3, 5, 6, 9 need a 12 V bus and a common ground bus. A small barrier strip or WAGO 221 lever nuts would do.",
+      "inModel": true,
+      "quantity_in_model": 2,
+      "assembly": "electronics-tray",
+      "bracket": "BR-TRAY-BUS",
+      "dimensions_mm": {
+        "body": [
+          60,
+          20,
+          18
+        ]
+      },
+      "dimension_source": "approx"
+    },
+    {
+      "id": "servo-ext",
+      "item": "Servo extension leads (forearm MG90S to torso PCA9685)",
+      "status": "TBD",
+      "qty": "14",
+      "est_cost": null,
+      "section": "Servos & drivers",
+      "notes": "NOT on the parts list. Stock MG90S leads are ~250 mm; forearm to torso tray is ~500 mm. Need ~30 cm extensions.",
+      "inModel": true,
+      "quantity_in_model": 14,
+      "assembly": "wiring",
+      "bracket": null,
+      "dimension_source": "approx"
+    },
+    {
+      "id": "st-cables",
+      "item": "ST3215 daisy-chain cables (longer runs)",
+      "status": "TBD",
+      "qty": "2–4",
+      "est_cost": null,
+      "section": "Servos & drivers",
+      "notes": "Each ST3215 ships with a short cable. Shoulder-to-tray and elbow-to-wrist runs may need longer ones; check on Dec 11.",
+      "inModel": true,
+      "quantity_in_model": 10,
+      "assembly": "wiring",
+      "bracket": null,
+      "dimension_source": "approx"
+    },
+    {
+      "id": "ptfe-tube",
+      "item": "PTFE tube 2 mm ID (tendon guides), optional",
+      "status": "TBD",
+      "qty": "1 m",
+      "est_cost": null,
+      "section": "Build materials",
+      "notes": "Printed channels are in the model. Real PTFE liners would cut friction a lot.",
+      "inModel": true,
+      "quantity_in_model": 14,
+      "assembly": "tendons",
+      "bracket": null,
+      "dimension_source": "approx"
+    }
+  ],
+  "instances": [
+    {
+      "id": "st-R-J1",
+      "bom": "st3215",
+      "side": "right",
+      "servo_id": 1,
+      "joint": "J1",
+      "name": "Right Shoulder rotate (J1)",
+      "location": "top corner of torso",
+      "bracket": "BR-R-J1-shoulder",
+      "bearing": "625",
+      "assembly": "right-arm"
+    },
+    {
+      "id": "st-R-J2",
+      "bom": "st3215",
+      "side": "right",
+      "servo_id": 2,
+      "joint": "J2",
+      "name": "Right Shoulder lift (J2)",
+      "location": "shoulder housing",
+      "bracket": "BR-R-J2-shoulder",
+      "bearing": "625",
+      "assembly": "right-arm"
+    },
+    {
+      "id": "st-R-J3",
+      "bom": "st3215",
+      "side": "right",
+      "servo_id": 3,
+      "joint": "J3",
+      "name": "Right Elbow bend (J3)",
+      "location": "elbow",
+      "bracket": "BR-R-J3-elbow",
+      "bearing": "624",
+      "assembly": "right-arm"
+    },
+    {
+      "id": "st-R-J4",
+      "bom": "st3215",
+      "side": "right",
+      "servo_id": 4,
+      "joint": "J4",
+      "name": "Right Wrist rotate (J4)",
+      "location": "elbow end of forearm (drives sleeve)",
+      "bracket": "BR-R-J4-wrist",
+      "bearing": "693",
+      "assembly": "right-arm"
+    },
+    {
+      "id": "st-R-J5",
+      "bom": "st3215",
+      "side": "right",
+      "servo_id": 5,
+      "joint": "J5",
+      "name": "Right Wrist bend (J5)",
+      "location": "wrist",
+      "bracket": "BR-R-J5-wrist",
+      "bearing": "623",
+      "assembly": "right-arm"
+    },
+    {
+      "id": "mg-R-1",
+      "bom": "mg90s",
+      "side": "right",
+      "pca_channel": 0,
+      "name": "Right Thumb curl",
+      "location": "forearm",
+      "bracket": "BR-R-FA-MG90S-1",
+      "assembly": "right-forearm"
+    },
+    {
+      "id": "mg-R-2",
+      "bom": "mg90s",
+      "side": "right",
+      "pca_channel": 1,
+      "name": "Right Index curl",
+      "location": "forearm",
+      "bracket": "BR-R-FA-MG90S-2",
+      "assembly": "right-forearm"
+    },
+    {
+      "id": "mg-R-3",
+      "bom": "mg90s",
+      "side": "right",
+      "pca_channel": 2,
+      "name": "Right Middle curl",
+      "location": "forearm",
+      "bracket": "BR-R-FA-MG90S-3",
+      "assembly": "right-forearm"
+    },
+    {
+      "id": "mg-R-4",
+      "bom": "mg90s",
+      "side": "right",
+      "pca_channel": 3,
+      "name": "Right Ring curl",
+      "location": "forearm",
+      "bracket": "BR-R-FA-MG90S-4",
+      "assembly": "right-forearm"
+    },
+    {
+      "id": "mg-R-5",
+      "bom": "mg90s",
+      "side": "right",
+      "pca_channel": 4,
+      "name": "Right Pinky curl",
+      "location": "forearm",
+      "bracket": "BR-R-FA-MG90S-5",
+      "assembly": "right-forearm"
+    },
+    {
+      "id": "mg-R-6",
+      "bom": "mg90s",
+      "side": "right",
+      "pca_channel": 5,
+      "name": "Right Thumb swing (opposition)",
+      "location": "forearm",
+      "bracket": "BR-R-FA-MG90S-6",
+      "assembly": "right-forearm"
+    },
+    {
+      "id": "mg-R-7",
+      "bom": "mg90s",
+      "side": "right",
+      "pca_channel": 6,
+      "name": "Right Thumb rotation",
+      "location": "forearm",
+      "bracket": "BR-R-FA-MG90S-7",
+      "assembly": "right-forearm"
+    },
+    {
+      "id": "st-L-J1",
+      "bom": "st3215",
+      "side": "left",
+      "servo_id": 11,
+      "joint": "J1",
+      "name": "Left Shoulder rotate (J1)",
+      "location": "top corner of torso",
+      "bracket": "BR-L-J1-shoulder",
+      "bearing": "625",
+      "assembly": "left-arm"
+    },
+    {
+      "id": "st-L-J2",
+      "bom": "st3215",
+      "side": "left",
+      "servo_id": 12,
+      "joint": "J2",
+      "name": "Left Shoulder lift (J2)",
+      "location": "shoulder housing",
+      "bracket": "BR-L-J2-shoulder",
+      "bearing": "625",
+      "assembly": "left-arm"
+    },
+    {
+      "id": "st-L-J3",
+      "bom": "st3215",
+      "side": "left",
+      "servo_id": 13,
+      "joint": "J3",
+      "name": "Left Elbow bend (J3)",
+      "location": "elbow",
+      "bracket": "BR-L-J3-elbow",
+      "bearing": "624",
+      "assembly": "left-arm"
+    },
+    {
+      "id": "st-L-J4",
+      "bom": "st3215",
+      "side": "left",
+      "servo_id": 14,
+      "joint": "J4",
+      "name": "Left Wrist rotate (J4)",
+      "location": "elbow end of forearm (drives sleeve)",
+      "bracket": "BR-L-J4-wrist",
+      "bearing": "693",
+      "assembly": "left-arm"
+    },
+    {
+      "id": "st-L-J5",
+      "bom": "st3215",
+      "side": "left",
+      "servo_id": 15,
+      "joint": "J5",
+      "name": "Left Wrist bend (J5)",
+      "location": "wrist",
+      "bracket": "BR-L-J5-wrist",
+      "bearing": "623",
+      "assembly": "left-arm"
+    },
+    {
+      "id": "mg-L-1",
+      "bom": "mg90s",
+      "side": "left",
+      "pca_channel": 8,
+      "name": "Left Thumb curl",
+      "location": "forearm",
+      "bracket": "BR-L-FA-MG90S-1",
+      "assembly": "left-forearm"
+    },
+    {
+      "id": "mg-L-2",
+      "bom": "mg90s",
+      "side": "left",
+      "pca_channel": 9,
+      "name": "Left Index curl",
+      "location": "forearm",
+      "bracket": "BR-L-FA-MG90S-2",
+      "assembly": "left-forearm"
+    },
+    {
+      "id": "mg-L-3",
+      "bom": "mg90s",
+      "side": "left",
+      "pca_channel": 10,
+      "name": "Left Middle curl",
+      "location": "forearm",
+      "bracket": "BR-L-FA-MG90S-3",
+      "assembly": "left-forearm"
+    },
+    {
+      "id": "mg-L-4",
+      "bom": "mg90s",
+      "side": "left",
+      "pca_channel": 11,
+      "name": "Left Ring curl",
+      "location": "forearm",
+      "bracket": "BR-L-FA-MG90S-4",
+      "assembly": "left-forearm"
+    },
+    {
+      "id": "mg-L-5",
+      "bom": "mg90s",
+      "side": "left",
+      "pca_channel": 12,
+      "name": "Left Pinky curl",
+      "location": "forearm",
+      "bracket": "BR-L-FA-MG90S-5",
+      "assembly": "left-forearm"
+    },
+    {
+      "id": "mg-L-6",
+      "bom": "mg90s",
+      "side": "left",
+      "pca_channel": 13,
+      "name": "Left Thumb swing (opposition)",
+      "location": "forearm",
+      "bracket": "BR-L-FA-MG90S-6",
+      "assembly": "left-forearm"
+    },
+    {
+      "id": "mg-L-7",
+      "bom": "mg90s",
+      "side": "left",
+      "pca_channel": 14,
+      "name": "Left Thumb rotation",
+      "location": "forearm",
+      "bracket": "BR-L-FA-MG90S-7",
+      "assembly": "left-forearm"
+    }
+  ]
+}
