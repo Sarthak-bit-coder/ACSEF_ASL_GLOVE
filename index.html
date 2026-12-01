@@ -21,7 +21,21 @@
         </ol>
       </details>
     </header>
-    <main id="viewport"></main>
+    <main id="viewport">
+      <nav class="toolbar" aria-label="View controls">
+        <button data-view="home">3/4</button>
+        <button data-view="front">Front</button>
+        <button data-view="side">Side</button>
+        <button data-view="back">Back</button>
+        <button data-view="face">Face</button>
+        <span class="gap"></span>
+        <button id="btn-targets" aria-pressed="true">Touch targets</button>
+        <button id="btn-open" aria-pressed="false">Open shells</button>
+        <button id="btn-theme">Light / dark</button>
+      </nav>
+      <div id="tooltip" hidden></div>
+      <p id="loading" role="status">Building the model…</p>
+    </main>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

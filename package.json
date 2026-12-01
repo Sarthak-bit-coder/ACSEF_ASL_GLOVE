@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "check-data": "node scripts/validate-data.mjs"
+    "check-data": "node scripts/validate-data.mjs",
+    "check-model": "node scripts/check-model.mjs"
   },
   "repository": {
     "type": "git",

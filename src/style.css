@@ -51,3 +51,33 @@ body {
 #viewport { flex: 1; position: relative; min-height: 0; }
 #viewport canvas { display: block; }
 @media (max-width: 700px) { .top { flex-direction: column; gap: 8px; } }
+#loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--muted); pointer-events: none; }
+.toolbar { position: absolute; left: 12px; top: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 6px; z-index: 2; pointer-events: none; }
+.toolbar .gap { width: 12px; }
+button {
+  pointer-events: auto;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+button:hover { border-color: var(--accent); }
+button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: #1b1109; }
+#tooltip {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  max-width: 260px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
+  font-size: 12px;
+}
+#tooltip b { display: block; font-size: 13px; }
+#tooltip span { color: var(--muted); }

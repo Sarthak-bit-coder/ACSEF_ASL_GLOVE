@@ -518,6 +518,13 @@
           "head_height": 2.4,
           "counterbore_dia": 7.6,
           "counterbore_depth": 2.8
+        },
+        "M4": {
+          "clearance_hole": 4.5,
+          "head_with_washer_dia": 9,
+          "head_height": 3,
+          "counterbore_dia": 9.6,
+          "counterbore_depth": 3.2
         }
       },
       "dimension_source": "approx",
@@ -1036,6 +1043,89 @@
       "location": "forearm",
       "bracket": "BR-L-FA-MG90S-7",
       "assembly": "left-forearm"
+    }
+  ],
+  "printed": [
+    {
+      "id": "pelvis",
+      "name": "Pelvis block",
+      "assembly": "torso",
+      "bracket": "BR-PELVIS",
+      "notes": "Bolts to the plywood with 4 × M4. The torso halves screw onto its spigot (4 × M3 into heat-set inserts).",
+      "material": "Polymaker PLA Pro",
+      "qty": 1
+    },
+    {
+      "id": "torso-front",
+      "name": "Torso shell, front half",
+      "assembly": "torso",
+      "bracket": "BR-TORSO-F",
+      "notes": "Carries the six seam tabs with heat-set insert holes.",
+      "material": "Polymaker PLA Pro",
+      "qty": 1
+    },
+    {
+      "id": "torso-back",
+      "name": "Torso shell, back half",
+      "assembly": "torso",
+      "bracket": "BR-TORSO-B",
+      "notes": "Rear hatch opening, hatch ledge and cable notch. 6 × M3 through the sides into the front half.",
+      "material": "Polymaker PLA Pro",
+      "qty": 1
+    },
+    {
+      "id": "torso-hatch",
+      "name": "Rear access hatch",
+      "assembly": "torso",
+      "bracket": "BR-TORSO-HATCH",
+      "notes": "Vented, over the Raspberry Pi. 4 × M3.",
+      "material": "Polymaker PLA Pro",
+      "qty": 1
+    },
+    {
+      "id": "neck",
+      "name": "Neck",
+      "assembly": "head",
+      "bracket": "BR-NECK",
+      "notes": "Fixed (no servo). Plugs into the torso opening; the head seats on the top spigot.",
+      "material": "Polymaker PLA Pro",
+      "qty": 1
+    },
+    {
+      "id": "head-front",
+      "name": "Head, face half",
+      "assembly": "head",
+      "bracket": "BR-HEAD-F",
+      "notes": "3 × M3 heat-set insert tabs.",
+      "material": "Polymaker PLA Pro",
+      "qty": 1
+    },
+    {
+      "id": "head-back",
+      "name": "Head, skull half",
+      "assembly": "head",
+      "bracket": "BR-HEAD-B",
+      "notes": "Ears are part of this half. 3 × M3 radial screws.",
+      "material": "Polymaker PLA Pro",
+      "qty": 1
+    },
+    {
+      "id": "eye-R",
+      "name": "Right eyeball",
+      "assembly": "head",
+      "bracket": "BR-EYE-R",
+      "notes": "Glue into the socket seat from inside.",
+      "material": "Polymaker PLA Pro",
+      "qty": 1
+    },
+    {
+      "id": "eye-L",
+      "name": "Left eyeball",
+      "assembly": "head",
+      "bracket": "BR-EYE-L",
+      "notes": "Glue into the socket seat from inside.",
+      "material": "Polymaker PLA Pro",
+      "qty": 1
     }
   ]
 }
