@@ -411,6 +411,9 @@ app.tab = (name) => {
   invalidate();
 };
 for (const b of document.querySelectorAll('[data-tab]')) b.addEventListener('click', () => app.tab(b.dataset.tab));
+// sidebar accordion: opening one section closes the others
+const sections = [...document.querySelectorAll('#sidebar > details')];
+for (const d of sections) d.addEventListener('toggle', () => d.open && sections.forEach((o) => o !== d && (o.open = false)));
 $('#btn-menu').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
 
 app.poses = setupPoses(app);
