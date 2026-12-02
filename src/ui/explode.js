@@ -13,13 +13,8 @@ export function stageOf(meta) {
 export function setupExplode(robot, parts) {
   const centre = new THREE.Vector3(0, 320, 60);
   let items = [];
+  const SPREAD = 1.7; // how far each part travels, times its base offset
   let amount = 0;
-  const lineGeo = new THREE.BufferGeometry();
-  const lines = new THREE.LineSegments(lineGeo, new THREE.LineDashedMaterial({ color: 0x8c97a8, dashSize: 6, gapSize: 5, transparent: true }));
-  lines.visible = false;
-  lines.frustumCulled = false;
-  robot.add(lines);
-
   /** Recompute where each part goes; call while assembled (or after a pose change). */
   function prepare() {
     for (const o of parts) if (o.userData.home) o.position.copy(o.userData.home);
@@ -38,6 +33,11 @@ export function setupExplode(robot, parts) {
       const g = groups.get(e.meta.assembly) ?? groups.set(e.meta.assembly, new THREE.Box3()).get(e.meta.assembly);
       g.expandByPoint(e.c);
     }
+    const palm = new Map();
+    for (const e of entries) {
+      const m = /palm-(front|back)$/.exec(e.meta.id);
+      if (m) palm.set(e.meta.assembly + m[1], e.c);
+    }
     items = entries.map((e) => {
       const a = e.meta.assembly ?? '';
       const mid = groups.get(a).getCenter(new THREE.Vector3());
@@ -45,7 +45,13 @@ export function setupExplode(robot, parts) {
       const off = new THREE.Vector3();
       const arm = /^(left|right)-/.exec(a);
       if (e.o.userData.open) off.copy(e.o.userData.open).multiplyScalar(1.3);
-      else if (arm) {
+      else if (a.endsWith('-hand')) {
+        // spread evenly around the hand's own centre, so fingers stay lined up; the palm halves open along their normal
+        off.copy(spread).multiplyScalar(1.4);
+        const half = /palm-(front|back)$/.exec(e.meta.id);
+        const axis = palm.get(a + 'front')?.clone().sub(palm.get(a + 'back'));
+        if (half && axis?.length()) off.addScaledVector(axis.normalize(), half[1] === 'front' ? 45 : -45);
+      } else if (arm) {
         const s = arm[1] === 'left' ? 1 : -1;
         off.set(s * (110 + (e.stage - 3) * 80), 150, 60 + (e.stage - 3) * 25).add(spread.multiplyScalar(1.6));
       } else if (a === 'electronics-tray') off.set(spread.x * 1.1, spread.y * 0.9 + 40, -330 + spread.z * 2);
@@ -53,6 +59,7 @@ export function setupExplode(robot, parts) {
       else off.copy(e.c).sub(centre).multiplyScalar(e.meta.layer === 'base' ? 0.12 : 0.6);
       if (e.meta.id === 'plywood' || e.meta.id === 'table') off.set(0, e.meta.id === 'table' ? -150 : -70, 0);
       if (e.meta.bom === 'screw-kit') off.z += 55; // lift screws clear of their holes
+      off.multiplyScalar(SPREAD);
       const target = robot.localToWorld(e.c.clone().add(off));
       const from = robot.localToWorld(e.c.clone());
       const parent = e.o.parent;
@@ -64,18 +71,9 @@ export function setupExplode(robot, parts) {
 
   function apply(value) {
     amount = value;
-    const pts = [];
     for (const it of items) {
       const k = THREE.MathUtils.smootherstep(THREE.MathUtils.clamp((amount - it.stage * 0.065) / (1 - 8 * 0.065), 0, 1), 0, 1);
       it.o.position.copy(it.o.userData.home).addScaledVector(it.delta, k);
-      if (amount > 0.97 && it.o.visible && it.meta.layer !== 'fastener' && it.meta.layer !== 'tendon' && it.stage !== 7)
-        pts.push(it.c, it.c.clone().add(it.off));
-    }
-    lines.visible = pts.length > 0;
-    if (pts.length) {
-      lineGeo.dispose();
-      lineGeo.setFromPoints(pts);
-      lines.computeLineDistances();
     }
   }
 

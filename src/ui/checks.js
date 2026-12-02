@@ -22,6 +22,7 @@ export function volumeMm3(g) {
 export function shoulderLoad(app, infill) {
   const arm = app.arms.R;
   const saved = { ...arm.pose };
+  const exploded = app.explode.amount;
   app.assemble();
   arm.apply({ J1: 0, J2: 90, J2T: 0, J3: 0, J4: 0, J5: 0 });
   arm.update();
@@ -53,6 +54,7 @@ export function shoulderLoad(app, infill) {
   arm.apply(saved);
   arm.update();
   app.wires.update();
+  if (exploded > 0) app.setExplode(exploded);
   app.invalidate(true);
   const grams = items.reduce((s, i) => s + i.grams, 0);
   const moment = items.reduce((s, i) => s + (i.grams / 1000) * (i.d / 10), 0); // kg·cm

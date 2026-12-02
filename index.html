@@ -21,7 +21,7 @@
         <button id="btn-search">Search <kbd>Ctrl K</kbd></button>
         <button id="btn-theme">Light / dark</button>
       </nav>
-      <details class="notes" open>
+      <details class="notes">
         <summary>Important notes</summary>
         <ol>
           <li>This is a bench design. Nothing has been built or tested yet.</li>
@@ -42,12 +42,12 @@
             </div>
             <p class="hint">Click a part for details. Double-click to isolate its assembly. Esc shows everything.</p>
           </details>
-          <details open>
+          <details>
             <summary>Exploded view</summary>
             <label class="slider"><span>Amount <output id="explode-value">0%</output></span><input id="explode" type="range" min="0" max="100" value="0" aria-label="Explode amount" /></label>
             <button id="btn-explode" class="primary">Explode</button>
           </details>
-          <details open>
+          <details>
             <summary>Layers</summary>
             <label><input type="checkbox" data-layer="printed" checked /> Printed parts</label>
             <label><input type="checkbox" data-layer="electronics" checked /> Purchased electronics</label>
@@ -58,10 +58,11 @@
             <label><input type="checkbox" data-layer="targets" checked /> Face touch targets</label>
             <label><input type="checkbox" data-layer="labels" /> Labels</label>
           </details>
-          <details open id="poses"><summary>Poses &amp; reach</summary></details>
+          <details id="poses"><summary>Poses &amp; reach</summary></details>
         </aside>
         <main id="viewport">
           <button id="btn-menu">☰ Controls</button>
+          <div id="groups" role="group" aria-label="Show part group"></div>
           <button id="btn-showall" hidden></button>
           <div id="warning" role="alert" hidden></div>
           <div id="tooltip" hidden></div>

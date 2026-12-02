@@ -147,31 +147,38 @@ export function setupPoses(app) {
   }
 
   // ---- reach check
+  let running = false;
   async function reachCheck() {
-    reachOut.replaceChildren(h('p', { class: 'hint' }, 'Checking…'));
-    results = [];
-    for (const m of app.targets.children) {
-      const t = m.userData.target;
-      const row = { id: t.id, name: t.name };
-      for (const side of [-1, 1]) {
-        await new Promise((r) => setTimeout(r, 0));
-        let best = null;
-        for (const digit of ['index', 'thumb', 'middle']) {
-          const r = solve(side, goal(t.id), { digit, hand: hand(0, 0, 0, 0, 0, 20, 15) });
-          if (!best || (r.ok && !best.ok) || (!best.ok && r.distance < best.distance)) best = { ...r, digit };
-          if (r.ok) break;
+    if (running) return results;
+    running = true;
+    try {
+      reachOut.replaceChildren(h('p', { class: 'hint' }, 'Checking…'));
+      results = [];
+      for (const m of app.targets.children) {
+        const t = m.userData.target;
+        const row = { id: t.id, name: t.name };
+        for (const side of [-1, 1]) {
+          await new Promise((r) => setTimeout(r, 0));
+          let best = null;
+          for (const digit of ['index', 'thumb', 'middle']) {
+            const r = solve(side, goal(t.id), { digit, hand: hand(0, 0, 0, 0, 0, 20, 15) });
+            if (!best || (r.ok && !best.ok) || (!best.ok && r.distance < best.distance)) best = { ...r, digit };
+            if (r.ok) break;
+          }
+          row[side] = best;
         }
-        row[side] = best;
+        row.ok = row[-1].ok || row[1].ok;
+        m.material.color.set(row.ok ? 0x2fbf4a : 0xe53935);
+        m.material.emissive.set(row.ok ? 0x1f9d38 : 0xc62020);
+        m.children[0].material.color.set(row.ok ? 0x2fbf4a : 0xe53935);
+        results.push(row);
+        app.invalidate();
       }
-      row.ok = row[-1].ok || row[1].ok;
-      m.material.color.set(row.ok ? 0x2fbf4a : 0xe53935);
-      m.material.emissive.set(row.ok ? 0x1f9d38 : 0xc62020);
-      m.children[0].material.color.set(row.ok ? 0x2fbf4a : 0xe53935);
-      results.push(row);
-      app.invalidate();
+      reachOut.replaceChildren(reachTable());
+      app.onReach?.();
+    } finally {
+      running = false;
     }
-    reachOut.replaceChildren(reachTable());
-    app.onReach?.();
     return results;
   }
   function reachTable() {
