@@ -110,3 +110,4 @@ dialog li.active, dialog li:hover { background: var(--bg); }
   #btn-menu { display: block; }
   #sidebar.open ~ #viewport #btn-menu { left: 292px; }
 }
+#groups { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 3; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 80%; }

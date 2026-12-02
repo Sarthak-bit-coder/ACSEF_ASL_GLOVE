@@ -109,20 +109,76 @@ const app = { robot, arms, targets, wires, parts, invalidate };
 
 // ---- visibility: layers, isolate, explode
 const layers = { printed: true, electronics: true, fastener: true, tendon: true, wiring: true, base: true, targets: true, labels: false };
-let isolated = null;
+let isolated = null; // list of assembly names, or null for everything
 let explodeGoal = null;
 const group = (meta) => meta.assembly ?? meta.layer;
+const arm = (s) => [`${s}-shoulder`, `${s}-upper-arm`, `${s}-forearm`];
+const GROUPS = {
+  'Head & torso': ['head', 'torso'],
+  'Right arm': arm('right'), 'Left arm': arm('left'),
+  'Right hand': ['right-hand'], 'Left hand': ['left-hand'],
+  Electronics: ['electronics-tray', 'base-electronics'], Base: ['base'],
+};
+const tabBar = $('#groups');
+tabBar.append(h('button', { 'data-group': 'all', onclick: () => showGroup(null) }, 'All'),
+  ...Object.keys(GROUPS).map((k) => h('button', { 'data-group': k, onclick: () => showGroup(GROUPS[k]) }, k)));
+/** Fly the camera so everything visible fills the view (parts look bigger when fewer are shown). */
+function fitVisible(faceFront = false) {
+  const centre = new THREE.Vector3();
+  const box = new THREE.Box3();
+  robot.updateMatrixWorld(true);
+  for (const p of parts) if (p.visible && p.userData.part.layer !== 'tendon') box.expandByObject(p); // long strings would zoom out too far
+  box.getCenter(centre);
+  const dir = faceFront ? frontDir() : camera.position.clone().sub(controls.target);
+  flyTo(centre, centre.clone().add(dir.normalize().multiplyScalar(box.getSize(new THREE.Vector3()).length() * 1.45 + 0.3)));
+}
+/** Look at a single hand along its palm normal (so it reads upright); everything else from the front. */
+function frontDir() {
+  const side = handSide();
+  if (!side) return new THREE.Vector3(0.3, 0.2, 1);
+  robot.updateMatrixWorld(true);
+  // exploded: come in from the side so the two palm halves show as separate layers
+  const tilt = app.explode.amount > 0.5 ? new THREE.Vector3(1.1, 0.25, 1) : new THREE.Vector3(0.15, 0.1, 1);
+  return tilt.applyQuaternion(arms[side].hand.getWorldQuaternion(new THREE.Quaternion()));
+}
+const handSide = () => (isolated?.length === 1 ? { 'right-hand': 'R', 'left-hand': 'L' }[isolated[0]] : undefined);
+// A lone hand is shown with fingers up and palm to the viewer (same joint angles work for both arms).
+const HAND_UP = { J1: 9, J2: 149, J2T: 49, J3: 39, J4: 124, J5: -15 };
+let savedPose = null;
+function syncHandPose() {
+  const side = handSide();
+  if (savedPose && savedPose.side !== side) {
+    arms[savedPose.side].apply(savedPose.pose);
+    savedPose = null;
+  } else if (!side || savedPose) return;
+  else {
+    savedPose = { side, pose: { ...arms[side].pose } };
+    arms[side].apply(HAND_UP);
+  }
+  for (const a of Object.values(arms)) a.update();
+  wires.update();
+  app.explode.prepare();
+}
+function showGroup(list, faceFront = true) {
+  isolated = list;
+  applyVisibility();
+  if (list) fitVisible(faceFront);
+  else view('home');
+}
 function applyVisibility() {
+  syncHandPose();
   const exploded = app.explode.amount > 0.02;
   for (const o of parts) {
     const m = o.userData.part;
-    o.visible = layers[m.layer] !== false && (!isolated || group(m) === isolated) && !(m.layer === 'wiring' && exploded);
+    o.visible = layers[m.layer] !== false && (!isolated || isolated.includes(group(m))) && !(m.layer === 'wiring' && exploded)
+      && !(isolated && m.id.includes('-tendon-') && !isolated.some((a) => a.endsWith('forearm'))); // their far end is in the hidden forearm
   }
   targets.visible = layers.targets && !exploded && !isolated;
   labels.visible = layers.labels;
   for (const l of labels.children) if (!layers.labels) l.element.style.display = 'none';
   $('#btn-showall').hidden = !isolated;
-  $('#btn-showall').textContent = isolated ? `Isolated: ${isolated} · show all` : '';
+  $('#btn-showall').textContent = isolated ? `Isolated: ${isolated.join(', ')} · show all` : '';
+  for (const b of tabBar.children) b.setAttribute('aria-selected', b.dataset.group === 'all' ? !isolated : isolated === GROUPS[b.dataset.group]);
   placeLabels();
   invalidate(explodeGoal === null); // shadows catch up when the animation ends
 }
@@ -141,6 +197,7 @@ function setExplode(v) {
 }
 slider.addEventListener('input', () => { explodeGoal = null; setExplode(slider.value / 100); });
 explodeButton.addEventListener('click', () => { explodeGoal = app.explode.amount > 0.5 ? 0 : 1; invalidate(); });
+app.setExplode = setExplode;
 app.assemble = () => {
   explodeGoal = null;
   if (app.explode.amount > 0) setExplode(0);
@@ -191,7 +248,7 @@ app.select = (object, fly = false) => {
   layers[m.layer] = true;
   const box = document.querySelector(`[data-layer="${m.layer}"]`);
   if (box) box.checked = true;
-  if (isolated && group(m) !== isolated) isolated = null;
+  if (isolated && !isolated.includes(group(m))) isolated = null;
   if (fly && m.assembly === 'electronics-tray') setXray(true);
   if (m.layer === 'wiring') app.assemble();
   applyVisibility();
@@ -255,7 +312,7 @@ const VIEWS = {
 };
 function view(name, instant = false) {
   const v = VIEWS[name];
-  const spread = 1 + app.explode.amount * 0.55;
+  const spread = 1 + app.explode.amount * 0.95;
   const fit = name === 'face' ? 1 : Math.max(1, 1.15 / camera.aspect) * spread;
   const target = new THREE.Vector3(...v.target).multiplyScalar(S);
   const position = new THREE.Vector3(...v.offset).multiplyScalar(S * fit).add(target);
@@ -309,13 +366,7 @@ canvas.addEventListener('click', (e) => {
 canvas.addEventListener('dblclick', (e) => {
   const o = pick(e);
   if (!o?.userData.part) return;
-  isolated = group(o.userData.part);
-  applyVisibility();
-  const centre = new THREE.Vector3();
-  const box = new THREE.Box3();
-  for (const p of parts) if (p.visible) box.expandByObject(p);
-  box.getCenter(centre);
-  flyTo(centre, centre.clone().add(camera.position.clone().sub(controls.target).normalize().multiplyScalar(box.getSize(new THREE.Vector3()).length() * 1.7 + 0.8)));
+  showGroup([group(o.userData.part)], false);
 });
 addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || $('#search').open) return;
@@ -400,6 +451,7 @@ function frame(dt) {
     setExplode(next);
     if (next === explodeGoal) {
       explodeGoal = null;
+      if (isolated) fitVisible(!!handSide());
       invalidate(true);
     }
   }
