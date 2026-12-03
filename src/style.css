@@ -72,8 +72,8 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; margin-bottom: 12px; }
 .card h3 { margin: 0 0 6px; font-size: 14px; }
 .card p { margin: 6px 0; }
-.check.warn { border-left: 5px solid #f2a81d; }
-.check.pass { border-left: 5px solid #1f8a3b; }
+.check.warn { border-color: #f2a81d; }
+.check.pass { border-color: #1f8a3b; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
 .callout { margin-bottom: 12px; border: 2px solid #7c3aed; border-radius: 12px; padding: 4px 16px; background: var(--panel); }
 .scroll { overflow-x: auto; }
@@ -114,3 +114,14 @@ dialog li.active, dialog li:hover { background: var(--bg); }
 #groups { position: absolute; top: 0; left: 0; right: 0; z-index: 3; display: flex; gap: 6px; padding: 6px 10px; overflow-x: auto; background: var(--panel); border-bottom: 1px solid var(--border); }
 .tabs button, #groups button { padding: 6px 12px; font-size: 13px; line-height: 1.3; white-space: nowrap; }
 @media (max-width: 860px) { #groups { padding-left: 110px; } }
+
+/* feel: smoothing, wrapping, numerals, focus, press, touch size */
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+h1, h2, h3 { text-wrap: balance; }
+.hint, .sub, dd { text-wrap: pretty; }
+output, td, th, .slider span { font-variant-numeric: tabular-nums; }
+button, select { transition: border-color 150ms ease-out, background-color 150ms ease-out, transform 150ms ease-out; }
+button:active { transform: scale(0.97); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { button, select { transition: none; } button:active { transform: none; } }
+@media (pointer: coarse) { button, select, .chips button { min-height: 40px; } #sidebar label { padding: 6px 0; } }
