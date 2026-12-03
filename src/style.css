@@ -35,6 +35,7 @@ kbd { font-size: 11px; border: 1px solid var(--border); border-radius: 4px; padd
 #sidebar select { width: 100%; margin-bottom: 6px; }
 .chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0 8px; }
 .chips button { padding: 4px 9px; }
+.chips:has([data-view]) { display: grid; grid-template-columns: repeat(3, 1fr); }
 .row { display: flex; gap: 6px; align-items: flex-start; margin-bottom: 6px; }
 .slider span { display: flex; justify-content: space-between; font-size: 12px; }
 .slider input { width: 100%; accent-color: var(--accent); }

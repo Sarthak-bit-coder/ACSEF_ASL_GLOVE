@@ -123,13 +123,13 @@ const tabBar = $('#groups');
 tabBar.append(h('button', { 'data-group': 'all', onclick: () => showGroup(null) }, 'All'),
   ...Object.keys(GROUPS).map((k) => h('button', { 'data-group': k, onclick: () => showGroup(GROUPS[k]) }, k)));
 /** Fly the camera so everything visible fills the view (parts look bigger when fewer are shown). */
-function fitVisible(faceFront = false) {
+function fitVisible(faceFront = false, from = null) {
   const centre = new THREE.Vector3();
   const box = new THREE.Box3();
   robot.updateMatrixWorld(true);
   for (const p of parts) if (p.visible && p.userData.part.layer !== 'tendon') box.expandByObject(p); // long strings would zoom out too far
   box.getCenter(centre);
-  const dir = faceFront ? frontDir() : camera.position.clone().sub(controls.target);
+  const dir = from ?? (faceFront ? frontDir() : camera.position.clone().sub(controls.target));
   flyTo(centre, centre.clone().add(dir.normalize().multiplyScalar(box.getSize(new THREE.Vector3()).length() * 1.45 + 0.3)));
 }
 /** Look at a single hand along its palm normal (so it reads upright); everything else from the front. */
@@ -147,13 +147,17 @@ const HAND_UP = { J1: 9, J2: 149, J2T: 49, J3: 39, J4: 124, J5: -15 };
 let savedPose = null;
 function syncHandPose() {
   const side = handSide();
-  if (savedPose && savedPose.side !== side) {
-    arms[savedPose.side].apply(savedPose.pose);
+  if (savedPose?.side === side) return;
+  if (savedPose) {
+    const { side: was, pose, applied } = savedPose;
+    // a preset or slider used meanwhile is the user's choice: keep it
+    if (Object.keys(applied).every((k) => arms[was].pose[k] === applied[k])) arms[was].apply(pose);
     savedPose = null;
-  } else if (!side || savedPose) return;
-  else {
-    savedPose = { side, pose: { ...arms[side].pose } };
+  }
+  if (side) {
+    const pose = { ...arms[side].pose };
     arms[side].apply(HAND_UP);
+    savedPose = { side, pose, applied: { ...arms[side].pose } };
   }
   for (const a of Object.values(arms)) a.update();
   wires.update();
@@ -321,7 +325,8 @@ function view(name, instant = false) {
   controls.target.copy(target);
   controls.update();
 }
-for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('click', () => view(b.dataset.view));
+// with a group isolated, a view button frames that group from that side instead of the whole robot
+for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('click', () => (isolated ? fitVisible(false, new THREE.Vector3(...VIEWS[b.dataset.view].offset)) : view(b.dataset.view)));
 controls.addEventListener('start', () => (flight = null));
 
 // ---- picking
