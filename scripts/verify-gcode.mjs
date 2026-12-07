@@ -35,7 +35,7 @@ function check(name, gcode, size) {
   let type = '';
   const ext = { lo: [Infinity, Infinity], hi: [-Infinity, -Infinity] }; // part only: brim and skirt left out
   const first = { lo: [Infinity, Infinity], hi: [-Infinity, -Infinity] }; // everything on the first layer
-  let eTotal = 0, eRisky = 0; // extruded length that is bridge or unsupported overhang wall
+  let eTotal = 0, eRisky = 0, eSupport = 0; // extruded length: all, bridge/overhang wall, support material
   let heated = false, extrudedBeforeHeat = false;
   const nozzle = [], bed = [];
   let offAtEnd = { nozzle: false, bed: false, motors: false };
@@ -73,11 +73,12 @@ function check(name, gcode, size) {
         if (z > maxZ) maxZ = z;
         eTotal += w.E;
         if (type === 'Bridge' || type === 'Overhang wall') eRisky += w.E;
+        if (/^Support/.test(type)) eSupport += w.E;
         if (!/^(Brim|Skirt|Custom|Support)/.test(type)) {
           ext.lo = [Math.min(ext.lo[0], x), Math.min(ext.lo[1], y)];
           ext.hi = [Math.max(ext.hi[0], x), Math.max(ext.hi[1], y)];
         }
-        if (z <= PRINTER.layer + 0.01) {
+        if (z <= PRINTER.layer + 0.01 && !/^Support/.test(type)) { // supports do not count as bed contact
           first.lo = [Math.min(first.lo[0], x), Math.min(first.lo[1], y)];
           first.hi = [Math.max(first.hi[0], x), Math.max(first.hi[1], y)];
         }
@@ -109,7 +110,11 @@ function check(name, gcode, size) {
     const contact = ((first.hi[0] - first.lo[0]) * (first.hi[1] - first.lo[1])) / (size[0] * size[1]);
     if (contact < 0.35) warnings.push(`first layer covers only ${(contact * 100).toFixed(0)}% of the footprint`);
   }
-  if (eTotal > 0 && eRisky / eTotal > 0.08) warnings.push(`${((eRisky / eTotal) * 100).toFixed(0)}% of the plastic is bridge or overhang with supports off`);
+  if (eTotal > 0 && eRisky / eTotal > 0.08) warnings.push(`${((eRisky / eTotal) * 100).toFixed(0)}% of the plastic is bridge or overhang wall`);
+  if (eTotal > 0 && eSupport / eTotal > 0.25) warnings.push(`${((eSupport / eTotal) * 100).toFixed(0)}% of the plastic is support`);
+  if (maxZ > 150) warnings.push(`stands ${maxZ.toFixed(0)} mm tall`);
+  const hours = Number(/^; print_time = (?:(\d+)d )?(?:(\d+)h )?/m.exec(gcode)?.slice(1).reduce((s, v, i) => s + Number(v ?? 0) * (i ? 1 : 24), 0));
+  if (hours > 12) warnings.push(`prints for about ${hours} h in one go`);
   if (Number.isFinite(maxZ) && size && maxZ > size[2] + PRINTER.layer + 0.05) problems.push(`prints up to Z ${maxZ.toFixed(2)} but the part is ${size[2].toFixed(2)} mm tall`);
   const grams = /^; total filament used \[g\] = ([\d.]+)/m.exec(gcode)?.[1];
   const layers = /^; total layers count = (\d+)/m.exec(gcode)?.[1];
@@ -136,7 +141,7 @@ const warned = results.filter((r) => !r.problems.length && r.warnings?.length);
 const md = [`# G-code check: ${PRINTER.name}`, '',
   `${results.length - bad.length} of ${results.length} files pass every structural check. ${warned.length} of those carry a print-risk warning (see the last column). Total filament ${sum('grams').toFixed(0)} g.`, '',
   '**What this checks:** the file is complete and sane for this printer: every move inside the build volume, temperatures in range, heaters off at the end, first layer height, and the printed size matching the STL.',
-  '**What it does not check:** that each part prints well. Parts are sliced in the orientation they were exported in with supports off, so overhangs and bridging are unjudged. Orient each part and add supports in the slicer before printing, and print a test part first.', '',
+  '**What it does not check:** that each part prints well. Parts are laid face-down by a simple rule (six axis-aligned orientations) and sliced with tree supports on, which the slicer places itself. Parts with a warning below, such as tall shells with little bed contact, need to be oriented by hand in the slicer. Print one small test part before committing to the long ones.', '',
   '| Part | Layers | Filament (g) | Print time | File check | Print risk |', '|---|---|---|---|---|---|'];
 for (const r of results) md.push(`| ${r.name} | ${r.layers ?? '-'} | ${r.grams ?? '-'} | ${r.time ?? '-'} | ${r.problems.length ? `FAIL: ${r.problems.join('; ')}` : 'pass'} | ${r.warnings?.length ? `WARN: ${r.warnings.join('; ')}` : 'ok'} |`);
 writeFileSync(new URL('GCODE-REPORT.md', root), `${md.join('\n')}\n`);

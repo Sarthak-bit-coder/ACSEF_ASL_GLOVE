@@ -66,7 +66,8 @@ function orient(t) {
   let best = null;
   TURNS.forEach((turn, idx) => {
     const m = all.map((tri) => tri.map(turn));
-    const zmin = Math.min(...m.map((tri) => Math.min(tri[0][2], tri[1][2], tri[2][2])));
+    let zmin = Infinity, zmax = -Infinity; // loops, not Math.min(...list): big meshes overflow the call stack
+    for (const tri of m) for (const p of tri) { if (p[2] < zmin) zmin = p[2]; if (p[2] > zmax) zmax = p[2]; }
     let contact = 0, overhang = 0;
     for (const tri of m) {
       const { n, area } = normal(tri);
@@ -74,12 +75,12 @@ function orient(t) {
       if (Math.max(tri[0][2], tri[1][2], tri[2][2]) <= zmin + 0.15) contact += area * -n[2];
       else overhang += area * -n[2];
     }
-    const zmax = Math.max(...m.map((tri) => Math.max(tri[0][2], tri[1][2], tri[2][2])));
     const score = contact - 0.5 * overhang - 0.5 * (zmax - zmin); // a wide base matters most, then little overhang, then a low part
     if (!best || score > best.score) best = { idx, m, zmin, contact, overhang, score };
   });
-  const xs = best.m.flatMap((tri) => tri.map((p) => p[0])), ys = best.m.flatMap((tri) => tri.map((p) => p[1]));
-  const dx = BED.w / 2 - (Math.min(...xs) + Math.max(...xs)) / 2, dy = BED.d / 2 - (Math.min(...ys) + Math.max(...ys)) / 2;
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const tri of best.m) for (const p of tri) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
+  const dx = BED.w / 2 - (x0 + x1) / 2, dy = BED.d / 2 - (y0 + y1) / 2;
   const placed = best.m.map((tri) => tri.map((p) => [p[0] + dx, p[1] + dy, p[2] - best.zmin]));
   const buf = Buffer.alloc(84 + 50 * placed.length);
   buf.write('SignSense print-oriented STL', 0);
@@ -120,7 +121,7 @@ async function slice(file) {
 
 const queue = [...files];
 await Promise.all(Array.from({ length: workers }, async () => { while (queue.length) await slice(queue.shift()); }));
-writeFileSync(join(root, 'ORIENTATION.txt'), `${notes.sort().join('\n')}\n`);
+if (!process.env.ONLY) writeFileSync(join(root, 'ORIENTATION.txt'), `${notes.sort().join('\n')}\n`); // a partial run must not overwrite the full list
 console.log(`sliced ${files.length - failed.length} of ${files.length}`);
 for (const f of failed) console.log(`  FAILED ${f}`);
 process.exitCode = failed.length ? 1 : 0;
