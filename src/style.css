@@ -36,6 +36,11 @@ kbd { font-size: 11px; border: 1px solid var(--border); border-radius: 4px; padd
 .chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0 8px; }
 .chips button { padding: 4px 9px; }
 .chips:has([data-view]) { display: grid; grid-template-columns: repeat(3, 1fr); }
+.preset-group h3 { margin: 12px 0 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.chips.presets { display: grid; gap: 4px; margin: 0 0 4px; }
+.chips.letters { grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); }
+.chips.words { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+.chips.presets button { padding: 4px 2px; min-width: 0; overflow-wrap: anywhere; }
 .row { display: flex; gap: 6px; align-items: flex-start; margin-bottom: 6px; }
 .slider span { display: flex; justify-content: space-between; font-size: 12px; }
 .slider input { width: 100%; accent-color: var(--accent); }
