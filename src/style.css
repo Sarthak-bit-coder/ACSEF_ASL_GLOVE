@@ -8,7 +8,7 @@
 html, body { margin: 0; height: 100%; }
 body { background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif; display: flex; flex-direction: column; }
 a { color: var(--accent); }
-button, select, input[type='search'], input[type='number'] { font: inherit; font-size: 13px; color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
+button, select, input[type='search'], input[type='number'], input[type='text'] { font: inherit; font-size: 13px; color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
 button { cursor: pointer; }
 button:hover { border-color: var(--accent); }
 button[aria-pressed='true'], button[aria-selected='true'], button.primary { background: var(--accent); border-color: var(--accent); color: #1b1109; }
@@ -36,6 +36,10 @@ kbd { font-size: 11px; border: 1px solid var(--border); border-radius: 4px; padd
 .chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0 8px; }
 .chips button { padding: 4px 9px; }
 .chips:has([data-view]) { display: grid; grid-template-columns: repeat(3, 1fr); }
+.row input[type='text'] { flex: 1; min-width: 0; }
+.guide h3 { margin: 10px 0 4px; font-size: 13px; }
+.guide p { margin: 3px 0; font-size: 12px; }
+.guide ol { margin: 4px 0 8px; padding-left: 18px; font-size: 12px; }
 .preset-group h3 { margin: 12px 0 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .chips.presets { display: grid; gap: 4px; margin: 0 0 4px; }
 .chips.letters { grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); }

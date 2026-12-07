@@ -8,6 +8,7 @@
     "preview": "vite preview",
     "check-data": "node scripts/validate-data.mjs",
     "check-model": "node scripts/check-model.mjs",
+    "export": "node scripts/export-final.mjs",
     "bake": "node scripts/bake.mjs"
   },
   "repository": {
