@@ -2,29 +2,10 @@
 import * as THREE from 'three';
 import { h, $ } from './dom.js';
 import { LIMITS, LABELS, REST, ARM_KEYS } from '../model/skeleton.js';
-import { solve } from '../model/ik.js';
-import { armCollision } from '../model/collide.js';
+import { solve, solveBoth } from '../model/ik.js';
+import { armCollision, armsCollision } from '../model/collide.js';
+import { hand, SPELL, LETTERS, NUMBERS, WORDS, SHAPES, SIGNS, TWO_ARM } from '../data/signs.js';
 
-const hand = (f1, f2, f3, f4, f5, f6, f7) => ({ f1, f2, f3, f4, f5, f6, f7 });
-const SPELL = { J1: 15, J2: 8, J2T: 0, J3: 125, J4: 0, J5: 0 };
-export const LETTERS = {
-  A: hand(0, 100, 100, 100, 100, 64, 6),
-  B: hand(75, 0, 0, 0, 0, 96, 45),
-  C: hand(30, 42, 42, 42, 42, 45, 60),
-  D: hand(55, 0, 78, 82, 85, 72, 70),
-  I: hand(65, 100, 100, 100, 0, 82, 55),
-  L: hand(0, 0, 100, 100, 100, 0, 0),
-  O: hand(40, 62, 64, 66, 68, 62, 85),
-  V: hand(70, 0, 0, 100, 100, 88, 60),
-  Y: hand(0, 100, 100, 100, 0, 0, 0),
-};
-/** Touch signs: which digit goes to which target. Right hand is dominant. */
-export const SIGNS = {
-  MOTHER: { target: 'chin', digit: 'thumb', hand: hand(0, 0, 0, 0, 0, 5, 10) },
-  FATHER: { target: 'forehead', digit: 'thumb', hand: hand(0, 0, 0, 0, 0, 5, 10) },
-  EAT: { target: 'mouth', digit: 'middle', hand: hand(35, 45, 45, 48, 52, 66, 80) },
-  THINK: { target: 'temple-R', digit: 'index', hand: hand(65, 0, 100, 100, 100, 80, 55) },
-};
 const NAME = { '-1': 'Right', 1: 'Left' };
 
 export function setupPoses(app) {
@@ -35,6 +16,7 @@ export function setupPoses(app) {
   const sliders = new Map();
   const note = h('p', { class: 'hint', role: 'status' });
   const warning = $('#warning');
+  const guide = h('div', { class: 'guide' });
   const reachOut = h('div', {});
   let results = null;
 
@@ -72,9 +54,13 @@ export function setupPoses(app) {
       tint(arms[side], bad);
       if (bad) hit.push(NAME[side]);
     }
-    warning.hidden = !hit.length;
-    warning.textContent = hit.length ? `⚠ Collision: ${hit.join(' and ').toLowerCase()} arm intersects the head, torso or base` : '';
-    return hit;
+    const armsHit = armsCollision(arms[-1], arms[1], touching[-1], touching[1], app.robot) > 6;
+    warning.hidden = !hit.length && !armsHit;
+    warning.textContent = [
+      hit.length ? `⚠ Collision: ${hit.join(' and ').toLowerCase()} arm intersects the head, torso or base` : '',
+      armsHit ? '⚠ Collision: the two arms intersect each other' : '',
+    ].filter(Boolean).join('. ');
+    return armsHit ? [...hit, 'arms'] : hit;
   }
   function refresh() {
     for (const side of [-1, 1]) arms[side].update();
@@ -112,19 +98,55 @@ export function setupPoses(app) {
     return true;
   }
 
-  function sendTo(side, targetId, { digit = 'index', fingers = hand(60, 0, 85, 88, 90, 75, 55), quiet = false } = {}) {
+  function sendTo(side, targetId, { digit = 'index', fingers = hand(60, 0, 85, 88, 90, 75, 55), quiet = false, move = true } = {}) {
     const r = solve(side, goal(targetId), { digit, hand: fingers });
     touching[side] = digit;
-    moveTo({ [side]: r.pose });
+    if (move) moveTo({ [side]: r.pose });
     const name = marker(targetId).userData.target.name;
     if (!quiet) note.textContent = r.ok ? `${NAME[side]} ${digit} reaches ${name} (${r.distance.toFixed(0)} mm).`
       : `${NAME[side]} ${digit} cannot reach ${name}: ${r.distance.toFixed(0)} mm short${r.collision > 2 ? ', and it collides' : ''}.`;
     return r;
   }
 
+  /** Several arms touch their own targets at once; one animation moves them all. */
+  function touchWith(name, jobs) {
+    const sides = Object.keys(jobs);
+    let results = {};
+    if (sides.length === 2) {
+      // two arms are posed together so they stay clear of each other (hands sent to one spot meet side by side)
+      const both = {};
+      for (const side of sides) both[side] = { id: jobs[side].target, target: goal(jobs[side].target), digit: jobs[side].digit, hand: jobs[side].fingers };
+      results = solveBoth(both);
+    } else {
+      for (const side of sides) results[side] = solve(Number(side), goal(jobs[side].target), { digit: jobs[side].digit, hand: jobs[side].fingers });
+    }
+    const goals = {};
+    const parts = [];
+    for (const side of sides) {
+      const r = results[side];
+      touching[side] = jobs[side].digit;
+      goals[side] = r.pose;
+      parts.push(`${NAME[side].toLowerCase()} ${jobs[side].digit} to ${jobs[side].target}${r.ok ? '' : ` (${r.distance.toFixed(0)} mm short${r.collision > 2 ? ', collides' : ''})`}`);
+    }
+    moveTo(goals);
+    note.textContent = `${name}: ${parts.join('; ')}.`;
+  }
+
+  /** Step-by-step card for a two-arm word: what each arm does, then the whole motion. */
+  function showGuide(name, word) {
+    guide.replaceChildren(...(word ? [
+      h('h3', {}, `${name}: ${word.gloss}`),
+      h('p', {}, h('b', {}, 'Right arm: '), word.right.job),
+      h('p', {}, h('b', {}, 'Left arm: '), word.left.job),
+      h('ol', {}, word.steps.map((s) => h('li', {}, s))),
+    ] : []));
+  }
+
   function preset(name) {
+    spellRun++; // any preset stops a word being spelled
     const goals = {};
     note.textContent = '';
+    showGuide(name, null);
     if (name === 'Rest') {
       for (const side of [-1, 1]) {
         goals[side] = { ...REST };
@@ -132,18 +154,55 @@ export function setupPoses(app) {
       }
       return moveTo(goals);
     }
-    if (LETTERS[name]) {
+    if (SHAPES[name]) {
       for (const side of selected) {
-        goals[side] = { ...SPELL, ...LETTERS[name] };
+        goals[side] = { ...SPELL, ...SHAPES[name] };
         touching[side] = null;
       }
       return moveTo(goals);
     }
+    const two = TWO_ARM[name];
+    if (two) {
+      showGuide(name, two);
+      return touchWith(name, { '-1': { ...two.right, fingers: SHAPES[two.right.shape] }, 1: { ...two.left, fingers: SHAPES[two.left.shape] } });
+    }
     const sign = SIGNS[name];
-    const side = selected.length === 1 ? selected[0] : -1;
-    const target = side === 1 && sign.target === 'temple-R' ? 'temple-L' : sign.target;
-    const r = sendTo(side, target, { digit: sign.digit, fingers: sign.hand, quiet: true });
-    note.textContent = `${name}: ${sign.digit} to ${target}, ${r.ok ? 'touching' : `${r.distance.toFixed(0)} mm short`}.`;
+    // with "Both arms" each arm signs it; the left one uses the left-side target (temple, ear, cheek) when there is one
+    const jobs = {};
+    for (const side of selected) {
+      const mirrored = sign.target.replace(/-R$/, '-L');
+      jobs[side] = { target: side === 1 && marker(mirrored) ? mirrored : sign.target, digit: sign.digit, fingers: sign.hand };
+    }
+    touchWith(name, jobs);
+  }
+
+  // ---- type any word: sign it if the library has it, otherwise fingerspell it
+  let spellRun = 0;
+  const waitIdle = () => new Promise((resolve) => { const t = setInterval(() => { if (!tween) { clearInterval(t); resolve(); } }, 30); });
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const library = () => ({ ...TWO_ARM, ...SIGNS, ...SHAPES });
+  async function say(text) {
+    const key = text.trim().toUpperCase().replace(/\s+/g, '-').replace(/[^A-Z0-9-]/g, '');
+    if (!key) return void (note.textContent = 'Type a word, a letter or a number.');
+    if (library()[key]) return preset(key);
+    const chars = [...key].filter((c) => SHAPES[c]);
+    if (!chars.length) return void (note.textContent = 'Only letters and digits can be spelled.');
+    const run = ++spellRun;
+    showGuide(key, null);
+    const sides = selected.length === 1 ? selected : [-1, 1]; // two arms take turns, so you see them work together
+    for (let i = 0; i < chars.length; i++) {
+      if (run !== spellRun) return;
+      const goals = {};
+      sides.forEach((side, k) => {
+        goals[side] = i % sides.length === k ? { ...SPELL, ...SHAPES[chars[i]] } : { ...REST };
+        touching[side] = null;
+      });
+      note.textContent = `Spelling ${chars.join(' ')}: ${chars[i]} (${i + 1} of ${chars.length}) with the ${NAME[sides[i % sides.length]].toLowerCase()} arm.`;
+      moveTo(goals, 0.5);
+      await waitIdle();
+      await wait(250);
+    }
+    if (run === spellRun) note.textContent = `Spelled ${chars.join('')}. Not in the library, so it was fingerspelled.`;
   }
 
   // ---- reach check
@@ -190,10 +249,13 @@ export function setupPoses(app) {
   }
 
   // ---- panel
+  const presetGroup = (title, names, kind) => h('div', { class: 'preset-group' }, h('h3', {}, title),
+    h('div', { class: `chips presets ${kind}` }, names.map((n) => h('button', { 'data-preset': n, onclick: () => preset(n) }, n))));
   const sliderRows = [...ARM_KEYS, 'f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7'].map((key) => {
     const [min, max] = LIMITS[key];
     const out = h('output', {}, '0');
     const input = h('input', { type: 'range', min, max, step: 1, 'aria-label': LABELS[key], oninput: () => {
+      spellRun++;
       tween = null;
       app.assemble();
       for (const side of selected) {
@@ -212,15 +274,23 @@ export function setupPoses(app) {
     refresh();
   } }, h('option', { value: '-1' }, 'Right arm (dominant)'), h('option', { value: '1' }, 'Left arm'), h('option', { value: 'both' }, 'Both arms'));
 
+  const wordInput = h('input', { type: 'text', id: 'word-input', 'aria-label': 'Type a word to sign or fingerspell', placeholder: 'Type any word…', autocomplete: 'off',
+    onkeydown: (e) => e.key === 'Enter' && say(wordInput.value) });
   $('#poses').append(
     side,
-    h('div', { class: 'chips' }, ['Rest', ...Object.keys(LETTERS), ...Object.keys(SIGNS)].map((n) => h('button', { 'data-preset': n, onclick: () => preset(n) }, n))),
+    h('div', { class: 'row' }, wordInput, h('button', { class: 'primary', id: 'btn-say', onclick: () => say(wordInput.value) }, 'Sign it')),
+    h('p', { class: 'hint' }, `Words in the library are signed; any other word is fingerspelled letter by letter. ${Object.keys(library()).length} signs and shapes so far.`),
+    h('button', { 'data-preset': 'Rest', onclick: () => preset('Rest') }, 'Rest'),
+    presetGroup('Two-arm words', Object.keys(TWO_ARM), 'words'),
+    presetGroup('Letters', Object.keys(LETTERS), 'letters'),
+    presetGroup('Numbers', Object.keys(NUMBERS), 'letters'),
+    presetGroup('Words', [...Object.keys(WORDS), ...Object.keys(SIGNS)], 'words'),
     h('div', { class: 'row' }, targetSelect, h('button', { onclick: () => sendTo(selected[0], targetSelect.value) }, 'Send fingertip')),
     h('button', { class: 'primary', id: 'btn-reach', onclick: reachCheck }, 'Reach check'),
-    note, reachOut,
+    note, guide, reachOut,
     h('details', {}, h('summary', {}, 'Joint sliders'), sliderRows),
     h('p', { class: 'hint' }, 'Hand shapes are approximations: the hand has no side-to-side finger servos.'),
   );
   refresh();
-  return { step, preset, sendTo, reachCheck, checkCollision, get results() { return results; } };
+  return { step, preset, say, sendTo, reachCheck, checkCollision, get results() { return results; } };
 }
