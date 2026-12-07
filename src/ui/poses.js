@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { h, $ } from './dom.js';
 import { LIMITS, LABELS, REST, ARM_KEYS } from '../model/skeleton.js';
-import { solve } from '../model/ik.js';
-import { armCollision } from '../model/collide.js';
+import { solve, solveBoth } from '../model/ik.js';
+import { armCollision, armsCollision } from '../model/collide.js';
 import { hand, SPELL, LETTERS, NUMBERS, WORDS, SHAPES, SIGNS, TWO_ARM } from '../data/signs.js';
 
 const NAME = { '-1': 'Right', 1: 'Left' };
@@ -54,9 +54,13 @@ export function setupPoses(app) {
       tint(arms[side], bad);
       if (bad) hit.push(NAME[side]);
     }
-    warning.hidden = !hit.length;
-    warning.textContent = hit.length ? `⚠ Collision: ${hit.join(' and ').toLowerCase()} arm intersects the head, torso or base` : '';
-    return hit;
+    const armsHit = armsCollision(arms[-1], arms[1], touching[-1], touching[1], app.robot) > 6;
+    warning.hidden = !hit.length && !armsHit;
+    warning.textContent = [
+      hit.length ? `⚠ Collision: ${hit.join(' and ').toLowerCase()} arm intersects the head, torso or base` : '',
+      armsHit ? '⚠ Collision: the two arms intersect each other' : '',
+    ].filter(Boolean).join('. ');
+    return armsHit ? [...hit, 'arms'] : hit;
   }
   function refresh() {
     for (const side of [-1, 1]) arms[side].update();
@@ -106,12 +110,23 @@ export function setupPoses(app) {
 
   /** Several arms touch their own targets at once; one animation moves them all. */
   function touchWith(name, jobs) {
+    const sides = Object.keys(jobs);
+    let results = {};
+    if (sides.length === 2) {
+      // two arms are posed together so they stay clear of each other (hands sent to one spot meet side by side)
+      const both = {};
+      for (const side of sides) both[side] = { id: jobs[side].target, target: goal(jobs[side].target), digit: jobs[side].digit, hand: jobs[side].fingers };
+      results = solveBoth(both);
+    } else {
+      for (const side of sides) results[side] = solve(Number(side), goal(jobs[side].target), { digit: jobs[side].digit, hand: jobs[side].fingers });
+    }
     const goals = {};
     const parts = [];
-    for (const [side, job] of Object.entries(jobs)) {
-      const r = sendTo(side, job.target, { digit: job.digit, fingers: job.fingers, quiet: true, move: false });
+    for (const side of sides) {
+      const r = results[side];
+      touching[side] = jobs[side].digit;
       goals[side] = r.pose;
-      parts.push(`${NAME[side].toLowerCase()} ${job.digit} to ${job.target}${r.ok ? '' : ` (${r.distance.toFixed(0)} mm short)`}`);
+      parts.push(`${NAME[side].toLowerCase()} ${jobs[side].digit} to ${jobs[side].target}${r.ok ? '' : ` (${r.distance.toFixed(0)} mm short${r.collision > 2 ? ', collides' : ''})`}`);
     }
     moveTo(goals);
     note.textContent = `${name}: ${parts.join('; ')}.`;

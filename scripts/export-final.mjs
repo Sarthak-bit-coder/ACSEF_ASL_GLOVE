@@ -4,7 +4,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { buildRobot } from '../src/model/robot.js';
 import { toSTL, fileName } from '../src/ui/export.js';
-import { solve } from '../src/model/ik.js';
+import { solveBoth } from '../src/model/ik.js';
 import { DIM } from '../src/model/dimensions.js';
 import { SHAPES, SIGNS, TWO_ARM } from '../src/data/signs.js';
 import parts from '../src/data/parts.json' with { type: 'json' };
@@ -90,29 +90,31 @@ const goalOf = (id) => {
 };
 const armName = { '-1': 'Right', 1: 'Left' };
 const hasTarget = (id) => targets.children.some((m) => m.userData.target.id === id);
-function arm(side, target, digit, hand) {
-  const r = solve(side, goalOf(target), { digit, hand });
-  const p = r.pose;
-  const joints = ['J1', 'J2', 'J2T', 'J3', 'J4', 'J5'].map((k) => `${k} ${p[k]}°`).join(', ');
-  return { r, line: `${armName[side]} arm: ${digit} to ${target}. ${joints}. ${r.ok ? `Reaches (${r.distance.toFixed(0)} mm).` : `${r.distance.toFixed(0)} mm short.`}${r.collision > 2 ? ' Collides.' : ''}` };
+/** Both arms are posed together so they keep clear of each other. Each spec is { target, digit, hand }. */
+function pair(right, left) {
+  const job = (s) => ({ id: s.target, target: goalOf(s.target), digit: s.digit, hand: s.hand });
+  const both = solveBoth({ '-1': job(right), 1: job(left) });
+  return [[-1, right], [1, left]].map(([side, s]) => {
+    const r = both[side];
+    const joints = ['J1', 'J2', 'J2T', 'J3', 'J4', 'J5'].map((k) => `${k} ${r.pose[k]}°`).join(', ');
+    return { r, line: `${armName[side]} arm: ${s.digit} to ${s.target}. ${joints}. ${r.ok ? `Reaches (${r.distance.toFixed(0)} mm).` : `${r.distance.toFixed(0)} mm short.`}${r.collision > 2 ? ' Collides.' : ''}` };
+  });
 }
 const doc = ['# SignSense: two-arm words, step by step', '',
   'Each word lists what each arm does, the joint angles the robot needs to end in the pose, and the steps a person would follow.',
   'The robot shows the end pose only; motion between poses is a straight blend. Hand shapes use seven finger servos per hand, so look-alike letters share a shape.',
-  '**Not checked:** arm-to-arm collisions. The collision check only tests one arm against the head, torso and base, so words where both arms meet (LOVE, BABY, MORE, SCHOOL, FRIEND) can show the arms passing through each other. Check those on the real build.', ''];
+  '**Arm collisions:** both arms are posed together, and the solver treats the other arm as an obstacle. Hands sent to the same spot are placed 30 mm to either side of it so they meet instead of overlapping. A hand that cannot reach without the arms overlapping stops short, and the distance is listed. The check uses simple spheres, so confirm close-contact words (LOVE, MORE) on the real build.', ''];
 let reachFails = 0;
 for (const [name, w] of Object.entries(TWO_ARM)) {
-  const R = arm(-1, w.right.target, w.right.digit, SHAPES[w.right.shape]);
-  const L = arm(1, w.left.target, w.left.digit, SHAPES[w.left.shape]);
+  const [R, L] = pair({ ...w.right, hand: SHAPES[w.right.shape] }, { ...w.left, hand: SHAPES[w.left.shape] });
   reachFails += !R.r.ok + !L.r.ok;
   doc.push(`## ${name}: ${w.gloss}`, '', `- **Right arm job:** ${w.right.job} (hand shape ${w.right.shape})`, `- **Left arm job:** ${w.left.job} (hand shape ${w.left.shape})`,
     `- ${R.line}`, `- ${L.line}`, '', 'Steps:', ...w.steps.map((s, i) => `${i + 1}. ${s}`), '');
 }
 doc.push('# One-arm words', '', 'Right arm signs; with "Both arms" selected the left arm mirrors it to the left-side target.', '');
 for (const [name, s] of Object.entries(SIGNS)) {
-  const R = arm(-1, s.target, s.digit, s.hand);
   const mirrored = s.target.replace(/-R$/, '-L');
-  const L = arm(1, hasTarget(mirrored) ? mirrored : s.target, s.digit, s.hand);
+  const [R, L] = pair({ target: s.target, digit: s.digit, hand: s.hand }, { target: hasTarget(mirrored) ? mirrored : s.target, digit: s.digit, hand: s.hand });
   reachFails += !R.r.ok + !L.r.ok;
   doc.push(`## ${name}`, '', `- ${R.line}`, `- Mirrored: ${L.line}`, '');
 }
