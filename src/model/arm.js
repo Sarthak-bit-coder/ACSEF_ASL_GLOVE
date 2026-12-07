@@ -17,6 +17,9 @@ const J2T = servoMatrix([0, -114, 0], [0, -1, 0], [0, 0, -1]);
 const J3 = servoMatrix([16, -230, 0], [1, 0, 0], [0, 1, 0]);
 const J4 = servoMatrix([0, -78, 0], [0, -1, 0], [-1, 0, 0]);
 const J5 = servoMatrix([-1, -210, 0], [-1, 0, 0], [0, 1, 0]);
+// J2 counterbalance spring anchors (mm). Middle hole is the default; the others are for tuning once the spring rate is measured.
+const SPRING_POST_Y = [54, 68, 82];
+const SPRING_LUG_Y = -70;
 const pocket = (m, opts) => placed(() => servoPocket(opts), m, screwLog);
 
 /** Flat yoke arm lying in the Y–Z plane between x0 and x1. */
@@ -40,8 +43,10 @@ const printed = {
     return g;
   },
   shoulder: () => {
-    let g = union(pocket(J2, { bearing: '625' }), rod([-24, 0, 0], [-16, 0, 0], 11), box(-6, 6, 34, 59, -33, -22));
-    g = subtract(g, rod([-27, 0, 0], [-17, 0, 0], 2.55), rod([-10, 54, -29.5], [10, 54, -29.5], 1.4, 12));
+    let g = union(pocket(J2, { bearing: '625' }), rod([-24, 0, 0], [-16, 0, 0], 11), box(-6, 6, 34, 89, -33, -22));
+    g = subtract(g, rod([-27, 0, 0], [-17, 0, 0], 2.55));
+    // three spring anchor holes: a higher one lengthens the lever at J2 (default is the middle one)
+    for (const y of SPRING_POST_Y) g = subtract(g, rod([-10, y, -29.5], [10, y, -29.5], 1.4, 12));
     return g;
   },
   upperarm: () => {
@@ -50,7 +55,7 @@ const printed = {
     g = union(g, subtract(loft([[-34, 14, 20], [-60, 22, 22], [-79.1, 21.8, 21.8]], { n: 3 }),
       loft([[-48, 14, 15], [-60, 19.2, 19.2], [-90, 19, 19]], { n: 3 })));
     // lug for the lower end of the counterbalance spring
-    g = subtract(union(g, box(-4, 4, -74.5, -65.5, -36.5, -19.5)), rod([-8, -70, -34], [8, -70, -34], 1.4, 12));
+    g = subtract(union(g, box(-4, 4, -74.5, -65.5, -36.5, -19.5)), rod([-8, SPRING_LUG_Y, -34], [8, SPRING_LUG_Y, -34], 1.4, 12));
     g = subtract(g, box(-7, 7, -66, -50, -30, -12)); // cable window
     g = hornScrews(g, [0, 0, 23.2], [0, 0, -1], [1, 0, 0], [0, 1, 0]);
     return subtract(g, screwCut('M5', [0, 0, -30.7], [0, 0, 1], { length: 10 }));
@@ -189,8 +194,8 @@ export function buildArm(side) {
   // shoulder counterbalance spring: fixed post above J2 to the back of the upper arm
   const top = new THREE.Object3D();
   const bottom = new THREE.Object3D();
-  top.position.set(0, 54, -36);
-  bottom.position.set(0, -70, -34);
+  top.position.set(0, SPRING_POST_Y[1], -36);
+  bottom.position.set(0, SPRING_LUG_Y, -34);
   arm.j1.add(top);
   arm.j2.add(bottom);
   const balance = spring(5, 0.8, 120);
