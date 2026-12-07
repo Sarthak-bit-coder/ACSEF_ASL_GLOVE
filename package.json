@@ -9,6 +9,8 @@
     "check-data": "node scripts/validate-data.mjs",
     "check-model": "node scripts/check-model.mjs",
     "export": "node scripts/export-final.mjs",
+    "slice": "node scripts/slice-all.mjs",
+    "verify-gcode": "node scripts/verify-gcode.mjs",
     "bake": "node scripts/bake.mjs"
   },
   "repository": {
