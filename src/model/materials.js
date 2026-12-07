@@ -67,6 +67,7 @@ export const MAT = {
   servo: std(0x1b1d21, 0.5, 0.15),
   connector: std(0xe9e7dc, 0.6),
   spring: std(0x9aa3ad, 0.35, 0.8),
+  tpu: std(0xe8743b, 0.75, 0),
   tendon: std(0xd9f06b, 0.6),
   pcbGreen: std(0x14683f, 0.55, 0.1),
   pcbBlue: std(0x1d4e9e, 0.55, 0.1),

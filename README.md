@@ -50,6 +50,7 @@ Import the GitHub repo in Vercel. It detects Vite; build command `npm run build`
 - Joint ranges in use: wrist bend ±90°, shoulder lift to −30°, elbow to 150°, twist ±90°.
 - The J2 spring post has three anchor holes (y = 54, 68, 82 mm); the arm lug has one (y = −70 mm). The Checks tab uses the middle post hole, so its "spring removes X kg·cm" figure rose from the longer lever only. The spring force is still an unmeasured guess.
 - A counterweight tail behind J2 does not fit: the pivot is 170 mm out and the torso is 150 mm half-width at that height, so a tail longer than about 20 mm hits the torso at 90° lift.
+- Finger return springs are printed TPU bands (orange in the model), not bought springs. Only the J2 shoulder spring is steel: about 1.0 mm wire, 10 mm OD, 63 mm free length, 0.3 N/mm, max load 35 N or more, able to stretch 75 mm. That spec is a hand calculation, so measure the real rate before trusting the Checks tab.
 - Purchase plan is for one arm first. The model still draws both arms; the left arm rows are marked "Needed for arm 2".
 - The J1 support bearing sits on the output side of the servo, because a rear yoke cannot pass through the torso wall.
 - Not tested on a Chromebook. On a Mac the model draws in about 450 draw calls; slower machines get a low-power mode.
