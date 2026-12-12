@@ -79,6 +79,18 @@ export function setupPoses(app) {
     for (const side of Object.keys(goals)) from[side] = { ...arms[side].pose };
     tween = { t: 0, seconds, from, goals };
     app.invalidate(true);
+    sendRobot(goals, seconds);
+  }
+
+  // Real robot: open the page with ?robot=http://<pi-address>:8765 and every move is also sent to robot/bridge.py.
+  const robotUrl = new URLSearchParams(location.search).get('robot');
+  function sendRobot(goals, seconds) {
+    if (!robotUrl) return;
+    const arms = {};
+    for (const [side, pose] of Object.entries(goals)) arms[side === '-1' ? 'right' : 'left'] = pose;
+    // a string body is text/plain, so the browser sends no CORS preflight
+    fetch(`${robotUrl}/pose`, { method: 'POST', body: JSON.stringify({ seconds, arms }) })
+      .catch(() => { heard.textContent = `Robot bridge at ${robotUrl} is not reachable. Showing the model only.`; });
   }
   function step(dt) {
     if (!tween) return false;
@@ -205,6 +217,39 @@ export function setupPoses(app) {
     if (run === spellRun) note.textContent = `Spelled ${chars.join('')}. Not in the library, so it was fingerspelled.`;
   }
 
+  // ---- voice: listen, then sign each word in turn (ASL drops these little words)
+  const SKIP = new Set(['A', 'AN', 'THE', 'IS', 'ARE', 'AM', 'TO', 'OF', 'BE', 'DO', 'DOES']);
+  const ALIAS = { I: 'ME', IM: 'ME', MINE: 'MY', THANK: 'THANK-YOU' };
+  let speakRun = 0;
+  async function speak(text) {
+    const run = ++speakRun;
+    const words = text.toUpperCase().replace(/[^A-Z0-9 -]/g, '').split(/\s+/).filter(Boolean).filter((w) => !SKIP.has(w));
+    for (let i = 0; i < words.length; i++) {
+      if (run !== speakRun) return;
+      const pair = `${words[i]}-${words[i + 1]}`; // e.g. EXCUSE ME → EXCUSE-ME
+      const word = library()[pair] ? (i++, pair) : (ALIAS[words[i]] ?? words[i]);
+      await say(word);
+      await waitIdle();
+      await wait(500);
+    }
+    if (run === speakRun) preset('Rest');
+  }
+  const heard = h('p', { class: 'hint', role: 'status' });
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null;
+  function listen() {
+    if (rec) return rec.stop();
+    rec = Object.assign(new Recognition(), { lang: 'en-US' });
+    rec.onresult = (e) => { heard.textContent = `Heard: “${e.results[0][0].transcript}”`; speak(e.results[0][0].transcript); };
+    rec.onerror = (e) => { heard.textContent = `Mic error: ${e.error}`; };
+    rec.onend = () => { rec = null; mic.classList.remove('listening'); mic.textContent = 'Speak'; };
+    rec.start();
+    mic.classList.add('listening');
+    mic.textContent = 'Listening…';
+  }
+  const mic = h('button', { class: 'primary', id: 'btn-mic', onclick: listen, disabled: !Recognition,
+    title: Recognition ? 'Say a word or sentence' : 'Speech input needs Chrome or Edge' }, 'Speak');
+
   // ---- reach check
   let running = false;
   async function reachCheck() {
@@ -275,10 +320,11 @@ export function setupPoses(app) {
   } }, h('option', { value: '-1' }, 'Right arm (dominant)'), h('option', { value: '1' }, 'Left arm'), h('option', { value: 'both' }, 'Both arms'));
 
   const wordInput = h('input', { type: 'text', id: 'word-input', 'aria-label': 'Type a word to sign or fingerspell', placeholder: 'Type any word…', autocomplete: 'off',
-    onkeydown: (e) => e.key === 'Enter' && say(wordInput.value) });
+    onkeydown: (e) => e.key === 'Enter' && speak(wordInput.value) });
   $('#poses').append(
     side,
-    h('div', { class: 'row' }, wordInput, h('button', { class: 'primary', id: 'btn-say', onclick: () => say(wordInput.value) }, 'Sign it')),
+    h('div', { class: 'row' }, mic, wordInput, h('button', { class: 'primary', id: 'btn-say', onclick: () => speak(wordInput.value) }, 'Sign it')),
+    heard,
     h('p', { class: 'hint' }, `Words in the library are signed; any other word is fingerspelled letter by letter. ${Object.keys(library()).length} signs and shapes so far.`),
     h('button', { 'data-preset': 'Rest', onclick: () => preset('Rest') }, 'Rest'),
     presetGroup('Two-arm words', Object.keys(TWO_ARM), 'words'),
@@ -292,5 +338,5 @@ export function setupPoses(app) {
     h('p', { class: 'hint' }, 'Hand shapes are approximations: the hand has no side-to-side finger servos.'),
   );
   refresh();
-  return { step, preset, say, sendTo, reachCheck, checkCollision, get results() { return results; } };
+  return { step, preset, say, speak, sendTo, reachCheck, checkCollision, get results() { return results; } };
 }

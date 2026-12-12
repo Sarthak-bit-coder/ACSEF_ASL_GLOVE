@@ -32,6 +32,22 @@ Import the GitHub repo in Vercel. It detects Vite; build command `npm run build`
 - Sidebar: camera views, X-ray, exploded view, layers, poses, inverse kinematics, reach check.
 - Tabs: parts list (with STL zip export), wiring schematic, engineering checks.
 
+## Voice to robot
+
+Click **Speak** in the Poses panel (Chrome or Edge; the browser's speech service needs internet). The words you say are signed one after another: words in the library are signed, anything else is fingerspelled, and little words ASL drops ("the", "is", "to") are skipped. Typing a sentence in the box and pressing Sign it does the same. The 3D model always plays; it moves the real robot too when a bridge is attached.
+
+On the Pi (Python 3, `pip install pyserial smbus2`, I2C enabled):
+
+```bash
+python3 robot/bridge.py --selftest   # checks the packet maths
+python3 robot/bridge.py              # dry run: prints what it would send
+python3 robot/bridge.py --live       # drives the servos
+```
+
+Open the page with `?robot=http://<pi-address>:8765`. Arm joints go to the ST3215 servos (IDs 1-6 right, 11-16 left) through the Waveshare driver; fingers go to the MG90S servos on the PCA9685 (channels 0-6 right, 8-14 left). The bridge has no password: use it on a trusted network only, and keep the e-stop in reach.
+
+**Before `--live` on a built arm:** fill in `ZERO`, `DIR` and `FINGER_DEG` at the top of `robot/bridge.py`. They are placeholders (centre, positive direction, 20-160°) and the real values depend on how each horn is mounted. Test one joint at a time with the arm unloaded.
+
 ## Layout
 
 - `src/data/parts.json` – every part: size, size source, status, cost, link. `wiring.json` – every wire.

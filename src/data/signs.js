@@ -62,6 +62,25 @@ export const WORDS = {
   OK: OKAY,
   ILY: hand(0, 0, 100, 100, 0, 0, 0),
 };
+
+// Bulk vocabulary. shortcut: the robot cannot move, repeat or twist its hand, so each word is its
+// sign's hand shape (a letter or number key) held at one place; movement is lost. Upgrade by
+// adding wrist motion per word once the arm is built and calibrated.
+const ALL = { ...LETTERS, ...NUMBERS };
+/** word → shape key, held in the air */
+const AIR = {
+  WHAT: '5', WHERE: '1', WHEN: '1', HOW: 'B', STOP: 'B', GO: '1', COME: '1', WAIT: '5', BYE: '5', GOODBYE: '5',
+  WELCOME: 'B', 'EXCUSE-ME': 'B', MAYBE: 'B', HE: '1', SHE: '1', HIM: '1', HER: '1', IT: '1', THEY: '1', THAT: '1',
+  THIS: '1', THERE: '1', HERE: '1', AND: '5', BUT: 'B', CAN: 'S', WILL: 'B', NOW: 'Y', TODAY: 'Y', LATER: 'L',
+  AGAIN: 'B', FINISH: '5', WORK: 'S', PLAY: 'Y', READ: 'V', WRITE: 'S', BOOK: 'B', FAMILY: 'F', CHILD: 'B',
+  MILK: 'S', COFFEE: 'S', BREAD: 'B', FISH: 'B', BLUE: 'B', GREEN: 'G', YELLOW: 'Y', HOUSE: 'B', CAR: 'S',
+  CHAIR: 'H', DOOR: 'B', MONEY: 'O', TIME: '1', DAY: '1', NIGHT: 'B', MORNING: 'B', CLASS: 'C', HURT: '1',
+  PAIN: '1', DOCTOR: 'D', BIG: 'L', SMALL: 'B', BEST: 'B', MAKE: 'S', GIVE: 'O', TAKE: 'S', STAY: 'Y', SIT: 'H',
+  STAND: 'V', WALK: 'B', RUN: 'L', OPEN: 'B', CLOSE: 'B', ALL: '5', SAME: 'Y', DIFFERENT: '1', TRY: 'S',
+  NICE: 'B', MEET: '1', WE: '1', COLD: 'S', BATHROOM: 'T', SUN: 'C', ON: 'B', IN: 'B', OUT: 'B', WITH: 'A',
+  FOR: '1', NEW: 'B', OLD: 'S', FAST: 'L', SLOW: 'B', FUN: 'H', COOL: 'Y', SUPER: 'A', DONE: '5',
+};
+for (const [w, k] of Object.entries(AIR)) WORDS[w] ??= ALL[k];
 export const SHAPES = { ...LETTERS, ...NUMBERS, ...WORDS };
 
 /** One-arm touch signs: which digit goes to which target. Right hand is dominant. */
@@ -84,6 +103,30 @@ export const SIGNS = {
   DEAF: { target: 'ear-R', digit: 'index', hand: POINT },
   GIRL: { target: 'cheek-R', digit: 'thumb', hand: hand(0, 100, 100, 100, 100, 64, 6) },
 };
+
+/** word → [touch target, digit, shape key]. Existing words above win. */
+const TOUCH = {
+  GOOD: ['chin', 'middle', 'B'], BAD: ['chin', 'middle', 'B'], THANKS: ['chin', 'middle', 'B'],
+  KNOW: ['forehead', 'middle', 'B'], REMEMBER: ['forehead', 'thumb', 'A'], LEARN: ['forehead', 'middle', 'B'],
+  UNDERSTAND: ['temple-R', 'index', '1'], DREAM: ['temple-R', 'index', '1'], HI: ['temple-R', 'index', 'B'],
+  LOOK: ['eyes', 'index', 'V'], WATCH: ['eyes', 'index', 'V'], LISTEN: ['ear-R', 'index', 'C'], HEAR: ['ear-R', 'index', '1'],
+  SMELL: ['nose', 'middle', 'B'], FLOWER: ['nose', 'middle', 'O'], BORED: ['nose', 'index', '1'], UGLY: ['nose', 'index', 'X'],
+  TALK: ['mouth', 'index', '1'], SPEAK: ['mouth', 'index', '1'], FOOD: ['mouth', 'middle', 'O'], HOT: ['mouth', 'index', 'C'],
+  ORANGE: ['mouth', 'index', 'S'], BIRD: ['mouth', 'index', 'G'],
+  TOMORROW: ['cheek-R', 'thumb', 'A'], YESTERDAY: ['cheek-R', 'thumb', 'A'], SLEEP: ['cheek-R', 'middle', 'O'],
+  BED: ['cheek-R', 'middle', 'B'], APPLE: ['cheek-R', 'index', 'X'], CANDY: ['cheek-R', 'index', '1'],
+  CAT: ['cheek-R', 'thumb', 'F'], BROWN: ['cheek-R', 'index', 'B'],
+  MY: ['chest', 'middle', 'B'], FINE: ['chest', 'thumb', '5'], LIKE: ['chest', 'thumb', 'F'], WANT: ['chest', 'middle', 'C'],
+  NEED: ['chest', 'index', 'X'], HAVE: ['chest', 'middle', 'O'], FEEL: ['chest', 'middle', '8'], HAPPY: ['chest', 'middle', 'B'],
+  WHITE: ['chest', 'middle', '5'],
+  SICK: ['stomach', 'middle', 'B'],
+  WHO: ['chin', 'index', 'L'], WHY: ['forehead', 'middle', 'Y'], COLOR: ['chin', 'middle', '5'], RED: ['chin', 'index', '1'],
+  PINK: ['chin', 'middle', 'P'], SAD: ['chin', 'middle', 'B'], BEAUTIFUL: ['chin', 'middle', 'O'], PRETTY: ['chin', 'middle', 'O'],
+  BLACK: ['forehead', 'index', '1'], BROTHER: ['forehead', 'thumb', 'L'], SISTER: ['chin', 'thumb', 'L'],
+  BOY: ['forehead', 'middle', 'O'], MAN: ['forehead', 'thumb', '5'], WOMAN: ['chin', 'thumb', '5'],
+  HORSE: ['temple-R', 'thumb', 'V'], COW: ['temple-R', 'thumb', 'Y'], PHONE: ['ear-R', 'thumb', 'Y'],
+};
+for (const [w, [target, digit, k]] of Object.entries(TOUCH)) SIGNS[w] ??= { target, digit, hand: ALL[k] };
 
 /**
  * Words that use both arms, each arm doing a different job. `shape` is a key of SHAPES.
