@@ -20,6 +20,7 @@ const J5 = servoMatrix([-1, -210, 0], [-1, 0, 0], [0, 1, 0]);
 // J2 counterbalance spring anchors (mm). Middle hole is the default; the others are for tuning once the spring rate is measured.
 const SPRING_POST_Y = [54, 68, 82];
 const SPRING_LUG_Y = -70;
+const PILOT = 1.35; // radius of the hole an M3 grub screw cuts its own thread into
 const pocket = (m, opts) => placed(() => servoPocket(opts), m, screwLog);
 
 /** Flat yoke arm lying in the Y–Z plane between x0 and x1. */
@@ -50,7 +51,8 @@ const printed = {
     return g;
   },
   upperarm: () => {
-    let g = union(roundedPrism(26, -42, 13, 12, 17.8, 23.2), roundedPrism(26, -42, 13, 12, -30.7, -24.4), box(-13, 13, -42, -31, -30.6, 23.1));
+    // front plate is 10 thick so it carries the J1 torque out of plane (npm run check-strength); the screws stay seated at 23.2
+    let g = union(roundedPrism(26, -42, 13, 12, 17.8, 27.8), roundedPrism(26, -42, 13, 12, -30.7, -24.4), box(-13, 13, -42, -31, -30.6, 23.1));
     // fixed section: from the shoulder yoke down to the twist servo pocket
     g = union(g, subtract(loft([[-34, 14, 20], [-60, 22, 22], [-79.1, 21.8, 21.8]], { n: 3 }),
       loft([[-48, 14, 15], [-60, 19.2, 19.2], [-90, 19, 19]], { n: 3 })));
@@ -62,8 +64,10 @@ const printed = {
   },
   'j2t-bracket': () => {
     let g = pocket(J2T);
-    for (const s of [-1, 1]) // posts and pins for the two 693 support rollers
-      g = union(g, box(s > 0 ? 16.8 : -29.5, s > 0 ? 29.5 : -16.8, -117.05, -104, -6, 6), rod([s * 26, -122.8, 0], [s * 26, -115.5, 0], 1.45, 14));
+    for (const s of [-1, 1]) { // posts for the two 693 support rollers, on steel M3 grub screws (printed pins snap)
+      g = union(g, box(s > 0 ? 16.8 : -29.5, s > 0 ? 29.5 : -16.8, -117.05, -104, -6, 6), rod([s * 26, -117.8, 0], [s * 26, -117, 0], 2.4, 20));
+      g = subtract(g, rod([s * 26, -119, 0], [s * 26, -105.8, 0], PILOT, 16));
+    }
     return g;
   },
   'upperarm-lower': () => {
@@ -77,7 +81,10 @@ const printed = {
   'forearm-yoke': () => {
     let g = union(sideArm(19.3, 24.8, -44, 13, 13), sideArm(-29, -23, -44, 13, 13), box(-28.83, 24.63, -44, -32.5, -12.9, 12.9), pocket(J4));
     for (const s of [-1, 1])
-      g = union(g, box(-6, 6, -80.4, -66, s > 0 ? 16.5 : -39.5, s > 0 ? 39.5 : -16.5), rod([0, -86.5, s * 35], [0, -79, s * 35], 1.45, 14));
+    {
+      g = union(g, box(-6, 6, -80.4, -66, s > 0 ? 16.5 : -39.5, s > 0 ? 39.5 : -16.5), rod([0, -81.5, s * 35], [0, -80.3, s * 35], 2.4, 20));
+      g = subtract(g, rod([0, -83, s * 35], [0, -70, s * 35], PILOT, 16));
+    }
     g = hornScrews(g, [24.8, 0, 0], [-1, 0, 0], [0, 1, 0], [0, 0, 1]);
     return subtract(g, screwCut('M4', [-29, 0, 0], [1, 0, 0], { length: 9 }));
   },
@@ -164,6 +171,15 @@ export function buildArm(side) {
   );
   arm.j1.add(tag(axle, { id: `${S}-J1-axle`, name: 'J1 horn coupler and M5 axle', bom: 'screw-kit', layer: 'fastener', assembly: `${word}-shoulder`,
     notes: 'Concept: key the coupler to the shoulder hub in Fusion so the bolt does not carry torque alone.' }));
+
+  // the steel pins the four support rollers turn on
+  for (const [node, id, x, z, top, bottom, assembly] of [
+    [arm.j2, 'J2Ta', 26, 0, -105.8, -121.8, 'upper-arm'], [arm.j2, 'J2Tb', -26, 0, -105.8, -121.8, 'upper-arm'],
+    [arm.j3, 'J4a', 0, 35, -71.5, -85.5, 'forearm'], [arm.j3, 'J4b', 0, -35, -71.5, -85.5, 'forearm'],
+  ]) {
+    const pin = new THREE.Mesh(disc(1.45, bottom, top).rotateX(-Math.PI / 2).translate(x, 0, z), MAT.steel);
+    node.add(tag(new THREE.Group().add(pin), { id: `${S}-pin-${id}`, name: `M3 × ${Math.round(top - bottom)} grub screw (roller pin)`, bom: 'grub-screws', layer: 'fastener', assembly: `${word}-${assembly}` }));
+  }
 
   // ---- seven finger servos in the forearm sleeve
   const layout = [

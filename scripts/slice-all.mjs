@@ -36,6 +36,10 @@ delete merged.inherits;
 Object.assign(merged, { name: '0.20mm Standard supports @Kobra 3 Max', enable_support: '1', support_type: 'tree(auto)', support_threshold_angle: '40' });
 const supportsProcess = join(outDir, '_process-supports.json');
 writeFileSync(supportsProcess, JSON.stringify(merged, null, 1));
+// only the parts that fail npm run check-strength on the stock 2 walls get 6; extra walls elsewhere just load the servos
+const STRUCTURAL = /^[RL]-(j1-bracket|shoulder_|upperarm_|wrist-yoke)/;
+const strongProcess = join(outDir, '_process-structural.json');
+writeFileSync(strongProcess, JSON.stringify({ ...merged, name: '0.20mm 6 walls @Kobra 3 Max', wall_loops: '6' }, null, 1));
 
 // ---- STL helpers (binary STL, one Float32 triple per vertex)
 const readStl = (file) => {
@@ -107,7 +111,7 @@ async function slice(file) {
     const o = orient(readStl(join(stlDir, file)));
     writeFileSync(join(printDir, file), o.buf);
     notes.push(`${name}: face-down turn ${o.turn}, bed contact ${o.contact.toFixed(0)} mm², overhang ${o.overhang.toFixed(0)} mm²`);
-    await run(exe, ['--slice', '0', '--arrange', '0', '--orient', '0', '--load-settings', `${machine};${supportsProcess}`, '--load-filaments', filament, '--outputdir', tmp, join(printDir, file)], { timeout: 1800000, maxBuffer: 1 << 26 });
+    await run(exe, ['--slice', '0', '--arrange', '0', '--orient', '0', '--load-settings', `${machine};${STRUCTURAL.test(name) ? strongProcess : supportsProcess}`, '--load-filaments', filament, '--outputdir', tmp, join(printDir, file)], { timeout: 1800000, maxBuffer: 1 << 26 });
     const made = join(tmp, 'plate_1.gcode');
     if (!existsSync(made)) throw new Error('no plate_1.gcode written');
     renameSync(made, join(outDir, `${name}.gcode`));

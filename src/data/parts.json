@@ -612,6 +612,21 @@
       }
     },
     {
+      "id": "grub-screws",
+      "item": "M3 grub (set) screws, steel 45H: 4 × M3×16 and 4 × M3×14",
+      "status": "TBD",
+      "qty": "1 pack",
+      "est_cost": 7,
+      "link": "",
+      "section": "Build materials",
+      "notes": "NOT ordered, and the screw kit has none. They are the pins for the four support rollers on each arm: M3×16 at the upper-arm twist (J2T), M3×14 at the wrist rotate (J4). Printed pins snap. Cost is an estimate.",
+      "inModel": true,
+      "quantity_in_model": 8,
+      "assembly": "arms",
+      "bracket": null,
+      "dimension_source": "approx"
+    },
+    {
       "id": "springs",
       "item": "Steel extension spring for the J2 shoulder counterbalance (1.0 mm wire, 10 mm OD, ~63 mm free length, ~0.3 N/mm)",
       "status": "TBD",
@@ -1142,6 +1157,24 @@
       "assembly": "torso",
       "bracket": "BR-TORSO-B",
       "notes": "Rear hatch opening, hatch ledge and cable notch. 6 × M3 through the sides into the front half.",
+      "material": "Polymaker PLA Pro",
+      "qty": 1
+    },
+    {
+      "id": "shoulder-guard-R",
+      "name": "Right shoulder guard",
+      "assembly": "torso",
+      "bracket": "BR-R-SHOULDER-GUARD",
+      "notes": "Arc over the back of the right shoulder joint, glued flush to the back torso half. No screw holes modelled yet.",
+      "material": "Polymaker PLA Pro",
+      "qty": 1
+    },
+    {
+      "id": "shoulder-guard-L",
+      "name": "Left shoulder guard",
+      "assembly": "torso",
+      "bracket": "BR-L-SHOULDER-GUARD",
+      "notes": "Arc over the back of the left shoulder joint, glued flush to the back torso half. No screw holes modelled yet.",
       "material": "Polymaker PLA Pro",
       "qty": 1
     },
