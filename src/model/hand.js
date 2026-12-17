@@ -4,7 +4,7 @@ import { MAT } from './materials.js';
 import { union, subtract, intersect, box, rod } from './csg.js';
 import { loft } from './loft.js';
 import { makePart, bought, cached } from './part.js';
-import { spring, tendonRuns } from './servos.js';
+import { tpuBand, tendonRuns } from './servos.js';
 
 const PALM = [[-22, 28, 8], [-28, 33, 10.5], [-40, 36.5, 12.5], [-55, 37.5, 12], [-70, 36.5, 10], [-77, 32, 7.5], [-80, 27, 3]];
 
@@ -54,9 +54,9 @@ export function buildHand(arm, S) {
     b.position.set(0, thumb ? -d.seg[0] * 0.5 : -d.seg[0] * 0.55, -d.r - 1.8);
     arm.hand.add(a);
     d.joints[0].add(b);
-    const mesh = spring(2.1, 0.35, 34);
+    const mesh = tpuBand(3, 0.8); // printed in TPU instead of a bought spring
     const part = bought(new THREE.Group().add(mesh), `${S}-spring-${d.name}`, {
-      bom: 'springs', name: `Return spring, ${d.name}`, layer: 'tendon', assembly: `${S === 'R' ? 'right' : 'left'}-hand`, stage: 'fingers',
+      bom: 'tpu-filament', name: `Return band (TPU), ${d.name}`, layer: 'tendon', assembly: `${S === 'R' ? 'right' : 'left'}-hand`, stage: 'fingers',
     });
     arm.root.add(part);
     springs.push({ mesh, a, b });

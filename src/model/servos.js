@@ -88,6 +88,12 @@ export function spring(radius, wire, length) {
   return new THREE.Mesh(geo, MAT.spring);
 }
 
+/** Printed TPU return band: width and thickness (mm), unit length along Y so `stretch` can size it. */
+export function tpuBand(width, thickness) {
+  const geo = once(`tpu-band-${width}-${thickness}`, () => new THREE.BoxGeometry(width, 1, thickness).translate(0, 0.5, 0));
+  return new THREE.Mesh(geo, MAT.tpu);
+}
+
 const up = new THREE.Vector3(0, 1, 0);
 const pa = new THREE.Vector3();
 const pb = new THREE.Vector3();

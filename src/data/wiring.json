@@ -70,16 +70,17 @@
       "from": "psu:+V",
       "to": "fuse-F1:in",
       "signal": "12 V main",
-      "gauge": "16 AWG",
+      "gauge": "2 × 16 AWG in parallel",
       "color": "#d62828",
-      "group": "12v"
+      "group": "12v",
+      "note": "One 16 AWG carries about 13 A. Run two of equal length for the one-arm worst case of 18.6 A."
     },
     {
       "id": "P12-F1-RLY",
       "from": "fuse-F1:out",
       "to": "relay:30",
       "signal": "12 V main",
-      "gauge": "16 AWG",
+      "gauge": "2 × 16 AWG in parallel",
       "color": "#d62828",
       "group": "12v"
     },
@@ -88,7 +89,7 @@
       "from": "relay:87",
       "to": "bus-12v:in",
       "signal": "12 V servo bus (switched)",
-      "gauge": "16 AWG",
+      "gauge": "2 × 16 AWG in parallel",
       "color": "#d62828",
       "group": "12v"
     },

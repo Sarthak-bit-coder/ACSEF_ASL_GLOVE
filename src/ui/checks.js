@@ -62,19 +62,23 @@ export function shoulderLoad(app, infill) {
   return { grams, moment, com: (moment / (grams / 1000)) * 10, springArm, byName };
 }
 
-export function powerChecks() {
+/** `arms` is 1 (right arm only, the first build) or 2. */
+export function powerChecks(arms = 2) {
   const st = row('st3215').electrical;
   const mg = row('mg90s').electrical;
   const buck = row('buck-5v').electrical;
   const psu = row('psu').electrical;
   const buckIn = (a) => (a * 5) / (12 * 0.88);
-  const servos = parts.instances.filter((i) => i.bom.startsWith('st3215')).length;
+  const servos = parts.instances.filter((i) => i.bom.startsWith('st3215') && (arms === 2 || i.side === 'right')).length;
+  const fingers = 7 * arms;
   const moving = 0.9; // assumed per ST3215 under moderate load
+  const perChain = arms === 1 ? servos : servos / 2; // one bus chain per arm
   return {
-    servos,
-    v12: { typical: servos * moving + buckIn(14 * mg.typical_moving_current_a), worst: servos * st.stall_current_a + buckIn(buck.max_current_a), limit: psu.max_current_a, moving },
-    v5: { typical: 14 * mg.typical_moving_current_a, worst: 14 * mg.stall_current_a, perHand: 7 * mg.stall_current_a, limit: buck.max_current_a },
-    chain: (servos / 2) * st.stall_current_a,
+    servos, fingers, perChain,
+    v12: { typical: servos * moving + buckIn(fingers * mg.typical_moving_current_a), worst: servos * st.stall_current_a + buckIn(buck.max_current_a), limit: psu.max_current_a, moving },
+    v5: { typical: fingers * mg.typical_moving_current_a, worst: fingers * mg.stall_current_a, perHand: 7 * mg.stall_current_a, limit: buck.max_current_a },
+    chain: perChain * st.stall_current_a,
+    board: servos * st.stall_current_a,
   };
 }
 
@@ -83,13 +87,14 @@ const state = (ok) => (ok ? 'pass' : 'warn');
 
 export function setupChecks(app) {
   let springForce = 10;
+  let oneArm = true; // the first build is one arm; the model still draws both
   function render() {
     const spec = row('st3215').electrical.stall_torque_kgcm;
     const low = shoulderLoad(app, 0.3);
     const solid = shoulderLoad(app, 1);
     const help = (springForce * (low.springArm / 10)) / G;
     const net = (m) => Math.max(0, m - help);
-    const p = powerChecks();
+    const p = powerChecks(oneArm ? 1 : 2);
     const reach = app.poses.results;
     const missed = reach?.filter((r) => !r.ok) ?? [];
     const big = [...new Map(app.parts.filter((o) => o.userData.part.printable).map((o) => {
@@ -101,6 +106,8 @@ export function setupChecks(app) {
     $('#tab-checks').replaceChildren(
       h('h2', {}, 'Engineering checks'),
       h('p', { class: 'hint' }, 'Estimates from parts.json and the model. Nothing here has been measured on hardware.'),
+      h('label', {}, h('input', { type: 'checkbox', checked: oneArm, onchange: (e) => { oneArm = e.target.checked; render(); } }),
+        ' One arm only (first build). Changes the power cards 2–4; the model still draws both arms.'),
       card(state(net(solid.moment) <= spec / 2), '1. Shoulder (J2) torque, arm straight out',
         h('p', {}, `Moving mass ${low.grams.toFixed(0)} g at 30 % fill (${solid.grams.toFixed(0)} g if printed solid). Centre of mass ${low.com.toFixed(0)} mm from J2.`),
         h('p', {}, `Gravity torque ${low.moment.toFixed(1)}–${solid.moment.toFixed(1)} kg·cm. Servo stall ${spec} kg·cm; aim to stay under ${spec / 2} kg·cm.`),
@@ -111,11 +118,11 @@ export function setupChecks(app) {
       card(state(p.v12.worst <= p.v12.limit), '2. 12 V budget (Mean Well, 29 A)',
         h('p', {}, `Typical ≈ ${p.v12.typical.toFixed(1)} A (assumes ${p.v12.moving} A per moving ST3215). All ${p.servos} stalled plus the buck at full load: ${p.v12.worst.toFixed(1)} A of ${p.v12.limit} A.`),
         p.v12.worst > p.v12.limit ? h('p', {}, 'Worst case exceeds the supply. Set a torque limit in the servo settings and never stall several joints at once.') : null),
-      card(state(p.v5.worst <= p.v5.limit), '3. 5 V budget (14 × MG90S on one 5 A buck)',
+      card(state(p.v5.worst <= p.v5.limit), `3. 5 V budget (${p.fingers} × MG90S on one 5 A buck)`,
         h('p', {}, `Typical moving: ${p.v5.typical.toFixed(1)} A. All stalled: ${p.v5.worst.toFixed(1)} A. Buck limit: ${p.v5.limit} A.`),
-        h('p', {}, `It can fail when all fingers move or stall together. Even one buck per hand is not enough on paper: 7 × 0.75 = ${p.v5.perHand.toFixed(2)} A stalled, just over 5 A. Use a 5 V converter rated 10 A or more, or two bucks and stagger finger moves in software.`)),
+        h('p', {}, `It can fail when all fingers move or stall together. Even one buck per hand is not enough on paper: 7 × 0.75 = ${p.v5.perHand.toFixed(2)} A stalled, just over 5 A. ${oneArm ? 'Stagger finger moves in software, and move to a 10 A converter if it browns out.' : 'Use a 5 V converter rated 10 A or more, or two bucks and stagger finger moves in software.'}`)),
       card('warn', '4. Servo driver board and daisy chain',
-        h('p', {}, `Waveshare publishes no current rating for the board. Each chain’s first cable can carry up to ${p.chain.toFixed(1)} A (${p.servos / 2} servos stalled), and ${(p.chain * 2).toFixed(0)} A crosses the board.`),
+        h('p', {}, `Waveshare publishes no current rating for the board. Each chain’s first cable can carry up to ${p.chain.toFixed(1)} A (${p.perChain} servos stalled), and ${p.board.toFixed(0)} A crosses the board.`),
         h('p', {}, 'Limit torque in software, keep F3 sized from measured current, and consider injecting 12 V part-way down each chain.')),
       card(reach ? state(!missed.length) : 'run', '5. Reach check',
         reach ? h('p', {}, missed.length ? `Neither hand reaches: ${missed.map((r) => r.name).join(', ')}.` : 'Every touch target is reachable by at least one hand.') : null,

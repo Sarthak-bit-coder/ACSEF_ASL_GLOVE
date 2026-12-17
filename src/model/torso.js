@@ -268,6 +268,58 @@ function pelvis() {
   return g;
 }
 
+/**
+ * Curved guard behind and above each shoulder joint. It is fixed to the torso, so it adds no load to the arm
+ * servos. An arc is all that fits: at 54 mm radius about the J1 axis, 140-200 degrees (0 = front, 90 = up) is
+ * the stretch the moving arm never enters. side: -1 right, +1 left.
+ */
+function shoulderGuard(side) {
+  const sh = T.shoulder;
+  const R0 = 54, R1 = 56.4, A0 = 140, A1 = 200, STEPS = 40, OUTER = 166;
+  /** Outer half-width of the torso shell at height y and depth z, so the guard sits flush on it. */
+  const skin = (y, z) => {
+    const h = y - Y.shellBottom;
+    const p = T.profile;
+    const i = Math.max(1, p.findIndex((row) => row[0] >= h));
+    const k = THREE.MathUtils.clamp((h - p[i - 1][0]) / (p[i][0] - p[i - 1][0]), 0, 1);
+    const a = THREE.MathUtils.lerp(p[i - 1][1], p[i][1], k);
+    const b = THREE.MathUtils.lerp(p[i - 1][2], p[i][2], k);
+    const n = T.squareness;
+    return a * Math.max(0, 1 - Math.abs((z - T.z) / b) ** n) ** (1 / n);
+  };
+  const pos = [];
+  for (let s = 0; s <= STEPS; s++) {
+    const angle = THREE.MathUtils.degToRad(A0 + ((A1 - A0) * s) / STEPS);
+    for (const r of [R0, R1]) {
+      const y = Y.shoulder + r * Math.sin(angle), z = T.z + r * Math.cos(angle);
+      pos.push(side * (skin(y, z) - 0.4), y, z, side * OUTER, y, z); // edge on the torso, outer edge
+    }
+  }
+  const index = [];
+  const quad = (a, b, c, d) => index.push(a, b, c, a, c, d);
+  for (let s = 0; s < STEPS; s++) {
+    const i = s * 4, j = i + 4; // per station: 0 r0-in, 1 r0-out, 2 r1-in, 3 r1-out
+    quad(i, j, j + 1, i + 1);
+    quad(i + 2, i + 3, j + 3, j + 2);
+    quad(i + 1, j + 1, j + 3, i + 3);
+    quad(i, i + 2, j + 2, j);
+  }
+  quad(0, 1, 3, 2);
+  const e = STEPS * 4;
+  quad(e, e + 2, e + 3, e + 1);
+  // outward-facing triangles give positive volume; flip if this side came out inside-out
+  const v = (n) => new THREE.Vector3().fromArray(pos, n * 3);
+  let volume = 0;
+  for (let t = 0; t < index.length; t += 3) volume += v(index[t]).dot(v(index[t + 1]).cross(v(index[t + 2])));
+  if (volume < 0) for (let t = 0; t < index.length; t += 3) [index[t + 1], index[t + 2]] = [index[t + 2], index[t + 1]];
+  const indexed = new THREE.BufferGeometry();
+  indexed.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  indexed.setIndex(index);
+  const geo = indexed.toNonIndexed(); // flat faces, sharp edges
+  geo.computeVertexNormals();
+  return geo;
+}
+
 export function buildTorso() {
   const group = new THREE.Group();
   group.name = 'torso';
@@ -282,5 +334,7 @@ export function buildTorso() {
   add(frontHalf, MAT.pla, 'torso-front', [0, 40, 130]);
   add(backHalf, MAT.pla, 'torso-back', [0, 40, -90]);
   add(hatch, MAT.plaAccent, 'torso-hatch', [0, 40, -200]);
+  add(() => shoulderGuard(-1), MAT.plaAccent, 'shoulder-guard-R', [-200, 60, -40]);
+  add(() => shoulderGuard(1), MAT.plaAccent, 'shoulder-guard-L', [200, 60, -40]);
   return group;
 }

@@ -36,30 +36,49 @@ export function penetration(p, r) {
   return worst;
 }
 
-const v = new THREE.Vector3();
+/**
+ * The arm as a handful of spheres [x, y, z, radius] in millimetres relative to `space`.
+ * `skip` names the digit that is meant to touch, so its tip is left out. World matrices must be current.
+ */
+function spheres(arm, skip, space) {
+  const out = [];
+  const add = (node, x, y, z, r) => {
+    const p = node.localToWorld(new THREE.Vector3(x, y, z));
+    if (space) space.worldToLocal(p);
+    out.push([p, r]);
+  };
+  for (const d of [120, 170, 215]) add(arm.j2, 0, -d, 0, 22);
+  for (const z of [-24, -2]) add(arm.j2, 0, -94, z, 18); // twist servo housing, long side front-to-back
+  for (const d of [45, 90, 135, 180]) add(arm.j4, 0, -d, 0, 27);
+  add(arm.hand, 0, -15, 0, 20);
+  add(arm.hand, 14, -50, 0, 14);
+  add(arm.hand, -18, -50, 0, 14);
+  for (const f of arm.digits) {
+    add(f.joints[1], 0, 0, 0, 7);
+    if (f.name !== skip) {
+      add(f.joints[2], 0, 0, 0, 6);
+      add(f.tip, 0, 3, 0, 5);
+    }
+  }
+  return out;
+}
+
 /**
  * Total sink depth of one posed arm. `skip` names the digit that is meant to touch.
  * World matrices must be current and in millimetres relative to `space`.
  */
 export function armCollision(arm, skip, space) {
+  return spheres(arm, skip, space).reduce((total, [p, r]) => total + Math.max(0, penetration(p, r) - 4), 0);
+}
+
+/**
+ * Total overlap (mm) between two posed arms. Each arm's touching digit (`skipA`, `skipB`) is left out so
+ * fingertips can meet; a few millimetres of overlap are forgiven, like the body test above.
+ */
+export function armsCollision(a, b, skipA, skipB, space) {
+  const sa = spheres(a, skipA, space);
+  const sb = spheres(b, skipB, space);
   let total = 0;
-  const test = (node, x, y, z, r) => {
-    node.localToWorld(v.set(x, y, z));
-    if (space) space.worldToLocal(v);
-    total += Math.max(0, penetration(v, r) - 4);
-  };
-  for (const d of [120, 170, 215]) test(arm.j2, 0, -d, 0, 22);
-  for (const z of [-24, -2]) test(arm.j2, 0, -94, z, 18); // twist servo housing, long side front-to-back
-  for (const d of [45, 90, 135, 180]) test(arm.j4, 0, -d, 0, 27);
-  test(arm.hand, 0, -15, 0, 20);
-  test(arm.hand, 14, -50, 0, 14);
-  test(arm.hand, -18, -50, 0, 14);
-  for (const f of arm.digits) {
-    test(f.joints[1], 0, 0, 0, 7);
-    if (f.name !== skip) {
-      test(f.joints[2], 0, 0, 0, 6);
-      test(f.tip, 0, 3, 0, 5);
-    }
-  }
+  for (const [p, r] of sa) for (const [q, s] of sb) total += Math.max(0, r + s - p.distanceTo(q) - 4);
   return total;
 }
