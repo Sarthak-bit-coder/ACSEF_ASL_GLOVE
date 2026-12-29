@@ -10,7 +10,7 @@ import { volumeMm3 } from '../src/ui/checks.js';
 const ALLOW = 12; // MPa, assumed PLA strength between layers to design against
 const NEED = 2; // safety factor required
 const WALLS = { '2 walls (stock)': 0.87, '4 walls': 1.77, '6 walls': 2.67, solid: 99 };
-const SIX_WALLS = ['j1-bracket', 'shoulder', 'upperarm', 'wrist-yoke']; // keep in step with STRUCTURAL in slice-all.mjs
+const SIX_WALLS = ['j1-bracket', 'shoulder', 'upperarm', 'upperarm-lower', 'wrist-yoke']; // keep in step with STRUCTURAL in slice-all.mjs
 const bom = (id) => PARTS.bom.find((r) => r.id === id);
 const STALL = bom('st3215').electrical.stall_torque_kgcm * 0.0981; // N·m
 
@@ -188,9 +188,6 @@ same('horn flanges', '4 × M3 in shear at 7 mm radius, stall', (STALL * 1000) / 
 same('servo pockets', 'M2 side screws crushing PLA, stall', (STALL * 1000) / 30 / 2 / (2 * 2.5) / CRUSH);
 same('j1-bracket', 'torsion through 2.4 mm pocket walls', (STALL * 1000) / (2 * 900 * 2.4));
 same('J2 spring posts', '27 N spring through ø2.8 hole', 27 / (2 * 1.1 * 8));
-// M5 bolt clamps the J1 coupler to the shoulder hub: friction is all that carries J1 torque
-const slip = 0.3 * 500 * 0.008; // N·m: friction 0.3, 500 N clamp PLA can hold, 8 mm radius
-
 console.log(`Servo stall ${STALL.toFixed(2)} N·m. Allowable ${ALLOW} MPa, safety factor needed ${NEED}.\n`);
 console.log('Worst gravity torque per joint (solid prints), kg·cm, against 30 stall:');
 console.log(`  ${Object.entries(torque).map(([k, v]) => `${k} ${(v / 0.0981).toFixed(1)}`).join('  ')}`);
@@ -204,5 +201,4 @@ for (const r of rows) {
   if (low) weak++;
   console.log(`${r.part.padEnd(17)}${r.check.padEnd(40)}${sf.map((v) => v.toFixed(1).padStart(8)).join('')}${low ? '  WEAK as sliced' : ''}`);
 }
-console.log(`\nJ1 axle: friction grip about ${slip.toFixed(1)} N·m against ${STALL.toFixed(1)} N·m stall${slip < STALL ? ' — SLIPS, needs a keyed joint' : ''}`);
 console.log(`${weak} printed item(s) under the safety factor as sliced`);

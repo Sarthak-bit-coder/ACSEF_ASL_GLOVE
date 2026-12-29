@@ -17,6 +17,7 @@ import { setupBom } from './ui/bom.js';
 import { setupSchematic } from './ui/wiring.js';
 import { setupPoses } from './ui/poses.js';
 import { setupChecks } from './ui/checks.js';
+import { setupBuild } from './ui/build.js';
 
 const S = DIM.sceneScale;
 const host = $('#viewport');
@@ -87,7 +88,7 @@ robot.updateMatrixWorld(true);
 for (const o of parts) {
   const m = o.userData.part;
   const servo = m.bom?.startsWith('st3215');
-  if (!(servo || ['rpi4', 'bus-driver', 'pca9685', 'buck-5v', 'psu', 'estop', 'usb-mic', 'relay', 'bus-12v', 'bus-gnd', 'head-front', 'torso-front'].includes(m.id))) continue;
+  if (!(servo || ['rpi4', 'bus-driver', 'pca9685', 'buck-5v', 'psu', 'estop', 'usb-mic', 'relay', 'bus-12v', 'bus-gnd', 'head-front', 'torso-front-1'].includes(m.id))) continue;
   const tagEl = new CSS2DObject(h('span', { class: 'label3d' }, servo ? m.id.replace('st-', '') : m.name.split(/[,(]/)[0].slice(0, 28)));
   tagEl.userData.of = o;
   labels.add(tagEl);
@@ -413,6 +414,7 @@ app.tab = (name) => {
   for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === name);
   for (const s of document.querySelectorAll('.page')) s.hidden = s.id !== `tab-${name}`;
   if (name === 'checks') app.checks.render();
+  if (name === 'build') app.build.render();
   invalidate();
 };
 for (const b of document.querySelectorAll('[data-tab]')) b.addEventListener('click', () => app.tab(b.dataset.tab));
@@ -426,6 +428,7 @@ setupSearch(app);
 setupBom(app);
 setupSchematic(app);
 app.checks = setupChecks(app);
+app.build = setupBuild(app);
 
 function resize() {
   const { clientWidth: w, clientHeight: ht } = host;

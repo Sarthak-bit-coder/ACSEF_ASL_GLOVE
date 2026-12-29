@@ -331,8 +331,22 @@ export function buildTorso() {
     return m;
   };
   add(pelvis, MAT.plaAccent, 'pelvis', [0, 0, 0]);
-  add(frontHalf, MAT.pla, 'torso-front', [0, 40, 130]);
-  add(backHalf, MAT.pla, 'torso-back', [0, 40, -90]);
+  // Each shell half is cut into four pieces so it fits a 256 mm bed; the seams are glued and taped inside.
+  const quarters = (build, half, z) => {
+    const whole = cached(`torso-${half}`, () => ({ g: build() })).g;
+    screwsInto(group, 'torso');
+    whole.computeBoundingBox();
+    const midY = (whole.boundingBox.min.y + whole.boundingBox.max.y) / 2 - 11.2; // a cut height that leaves no cracks (check-model)
+    for (const [n, x, y] of [[1, -1, 1], [2, 1, 1], [3, -1, -1], [4, 1, -1]]) {
+      const id = `torso-${half}-${n}`;
+      const piece = () => intersect(whole, box(x < 0 ? -200 : 0.071, x < 0 ? 0.071 : 200, y < 0 ? 0 : midY, y < 0 ? midY : 500, -200, 250));
+      const m = makePart(cached(id, () => ({ g: piece() })).g, MAT.pla, id);
+      m.userData.open = new THREE.Vector3(x * 60, 40 + y * 40, z);
+      group.add(m);
+    }
+  };
+  quarters(frontHalf, 'front', 130);
+  quarters(backHalf, 'back', -90);
   add(hatch, MAT.plaAccent, 'torso-hatch', [0, 40, -200]);
   add(() => shoulderGuard(-1), MAT.plaAccent, 'shoulder-guard-R', [-200, 60, -40]);
   add(() => shoulderGuard(1), MAT.plaAccent, 'shoulder-guard-L', [200, 60, -40]);

@@ -34,18 +34,31 @@ function hornScrews(g, centre, dir, u, v, length = 7) {
   return g;
 }
 
+/** Hollow plug that slides up inside a tube (cables pass through), pilot holes for two cross screws at `ys`. */
+function spigot(g, y0, y1, rx, rz, ys) {
+  let ring = subtract(loft([[y1, rx, rz], [y0, rx, rz]], { n: 3 }), loft([[y1 + 2, rx - 3, rz - 3], [y0 - 2, rx - 3, rz - 3]], { n: 3 }));
+  // pilot holes go into the plain ring first: cutting them after the union leaves cracks
+  for (const s of [-1, 1]) ring = subtract(ring, rod([s * (rx - 5), ys, 0], [s * (rx + 1), ys, 0], PILOT, 16));
+  const out = union(dropSlivers(g), dropSlivers(ring));
+  return out;
+}
+
 const printed = {
   'j1-bracket': () => {
     let g = union(pocket(J1), box(-33.4, -26.5, -23, 23, -23, 23));
     for (const s of [-1, 1]) g = union(g, box(-48, -33, -22.8, 12.8, s > 0 ? 16.2 : -22.8, s > 0 ? 22.8 : -16.2));
     g = subtract(g, rod([-34.5, 0, 0], [-31.6, 0, 0], 10.4)); // coupler clearance
-    g = subtract(g, rod([-31.5, 0, 0], [-25, 0, 0], 8.05)); // 625 seat
+    g = subtract(g, rod([-30.5, 0, 0], [-25, 0, 0], 13.55)); // 6704 seat (20 × 27 × 4)
     for (const y of [-19, 19]) for (const z of [-19, 19]) g = subtract(g, rod([-33, y, z], [-25, y, z], 2.1, 16));
     return g;
   },
   shoulder: () => {
     let g = union(pocket(J2, { bearing: '625' }), rod([-24, 0, 0], [-16, 0, 0], 11), box(-6, 6, 34, 89, -33, -22));
-    g = subtract(g, rod([-27, 0, 0], [-17, 0, 0], 2.55));
+    // J1 keyed joint: a 20 mm spigot runs through the 6704 bearing and 4 × M3 screw it to the servo horn.
+    // Fit these screws from inside the J2 pocket, before the J2 servo goes in.
+    g = union(g, rod([-33.8, 0, 0], [-23, 0, 0], 10, 56));
+    g = subtract(g, rod([-36, 0, 0], [-30.5, 0, 0], 4.5)); // room for the horn's centre screw
+    g = hornScrews(g, [-20, 0, 0], [-1, 0, 0], [0, 1, 0], [0, 0, 1], 16);
     // three spring anchor holes: a higher one lengthens the lever at J2 (default is the middle one)
     for (const y of SPRING_POST_Y) g = subtract(g, rod([-10, y, -29.5], [10, y, -29.5], 1.4, 12));
     return g;
@@ -60,6 +73,8 @@ const printed = {
     g = subtract(union(g, box(-4, 4, -74.5, -65.5, -36.5, -19.5)), rod([-8, SPRING_LUG_Y, -34], [8, SPRING_LUG_Y, -34], 1.4, 12));
     g = subtract(g, box(-7, 7, -66, -50, -30, -12)); // cable window
     g = hornScrews(g, [0, 0, 23.2], [0, 0, -1], [1, 0, 0], [0, 1, 0]);
+    // cross screws into the spigot on the twist pocket
+    for (const s of [-1, 1]) g = subtract(g, screwCut('M3', [s * 21.9, -73, 0], [-s, 0, 0], { length: 6, bore: false }));
     return subtract(g, screwCut('M5', [0, 0, -30.7], [0, 0, 1], { length: 10 }));
   },
   'j2t-bracket': () => {
@@ -68,16 +83,18 @@ const printed = {
       g = union(g, box(s > 0 ? 16.8 : -29.5, s > 0 ? 29.5 : -16.8, -117.05, -104, -6, 6), rod([s * 26, -117.8, 0], [s * 26, -117, 0], 2.4, 20));
       g = subtract(g, rod([s * 26, -119, 0], [s * 26, -105.8, 0], PILOT, 16));
     }
-    return g;
+    return spigot(g, -83.17, -67, 18.63, 18.63, -73);
   },
   'upperarm-lower': () => {
     // twisting section: flange on the J2T horn, tube down to the elbow bracket
     const tube = subtract(loft([[-122.2, 17, 18], [-135, 21, 21], [-170, 19, 20.5], [-192.2, 18, 18]], { n: 3 }),
       loft([[-110, 13, 14], [-135, 18.2, 18.2], [-170, 16.2, 17.7], [-200, 15, 15]], { n: 3 }));
     const g = union(rod([0, -122.5, 0], [0, -117.2, 0], 22, 56), tube);
-    return hornScrews(g, [0, -122.5, 0], [0, 1, 0], [1, 0, 0], [0, 0, 1]);
+    let out = hornScrews(g, [0, -122.5, 0], [0, 1, 0], [1, 0, 0], [0, 0, 1]);
+    for (const s of [-1, 1]) out = subtract(out, screwCut('M3', [s * 18.2, -186, 0], [-s, 0, 0], { length: 6, bore: false }));
+    return out;
   },
-  'j3-bracket': () => pocket(J3, { bearing: '624' }),
+  'j3-bracket': () => spigot(pocket(J3, { bearing: '624' }), -194.07, -180, 15.07, 15.43, -186),
   'forearm-yoke': () => {
     let g = union(sideArm(19.3, 24.8, -44, 13, 13), sideArm(-29, -23, -44, 13, 13), box(-28.83, 24.63, -44, -32.5, -12.9, 12.9), pocket(J4));
     for (const s of [-1, 1])
@@ -146,8 +163,9 @@ export function buildArm(side) {
     servo.userData.part.assembly = `${word}-${assembly}`;
     node.add(servo);
   }
-  const seat = (node, size, id, pos, axis, assembly) => {
+  const seat = (node, size, id, pos, axis, assembly, bom) => {
     const b = bearing(size, `brg-${S}-${id}`);
+    if (bom) b.userData.part.bom = bom;
     b.position.set(...pos);
     b.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...axis));
     const joint = id.replace(/[ab]$/, '');
@@ -155,7 +173,7 @@ export function buildArm(side) {
     Object.assign(b.userData.part, { assembly: `${word}-${assembly}`, joint, bracket: `BR-${S}-${holder}` });
     node.add(b);
   };
-  seat(arm.root, '625', 'J1', [-29, 0, 0], [1, 0, 0], 'shoulder');
+  seat(arm.root, '6704', 'J1', [-28.5, 0, 0], [1, 0, 0], 'shoulder', 'bearing-6704');
   seat(arm.j1, '625', 'J2', [0, 0, -21.5], [0, 0, 1], 'shoulder');
   seat(arm.j2, '693', 'J2Ta', [26, -119.8, 0], [0, 1, 0], 'upper-arm');
   seat(arm.j2, '693', 'J2Tb', [-26, -119.8, 0], [0, 1, 0], 'upper-arm');
@@ -164,13 +182,10 @@ export function buildArm(side) {
   seat(arm.j3, '693', 'J4b', [0, -83.5, -35], [0, 1, 0], 'forearm');
   seat(arm.j4, '623', 'J5', [34.4, -210, 0], [1, 0, 0], 'forearm');
 
-  // J1 axle: horn coupler plus M5 bolt through the bearing into the shoulder hub
-  const axle = new THREE.Group().add(
-    new THREE.Mesh(disc(9.8, -37, -33.8).applyMatrix4(new THREE.Matrix4().makeRotationY(Math.PI / 2)), MAT.steel),
-    new THREE.Mesh(disc(2.45, -34, -14).applyMatrix4(new THREE.Matrix4().makeRotationY(Math.PI / 2)), MAT.steel),
-  );
-  arm.j1.add(tag(axle, { id: `${S}-J1-axle`, name: 'J1 horn coupler and M5 axle', bom: 'screw-kit', layer: 'fastener', assembly: `${word}-shoulder`,
-    notes: 'Concept: key the coupler to the shoulder hub in Fusion so the bolt does not carry torque alone.' }));
+  // J1 horn: comes with the servo; the shoulder spigot screws straight to it
+  const horn = new THREE.Mesh(disc(9.8, -37, -33.8).applyMatrix4(new THREE.Matrix4().makeRotationY(Math.PI / 2)), MAT.steel);
+  arm.j1.add(tag(new THREE.Group().add(horn), { id: `${S}-J1-horn`, name: 'J1 servo horn', bom: 'st3215', layer: 'fastener', assembly: `${word}-shoulder`,
+    notes: 'Supplied with the ST3215. Hole spacing is approximate: check it against a real horn before printing.' }));
 
   // the steel pins the four support rollers turn on
   for (const [node, id, x, z, top, bottom, assembly] of [

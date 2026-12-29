@@ -39,8 +39,9 @@ after changing any printed structural part.
 - Units are millimetres. +Y up, +Z front, robot right is −X. Onshape OBJ exports rotate to Z-up as (x, −z, y); import them with Units set to Millimeter.
 - Arm joints: J1 about x, J2 about z (same position as J1), J2T about y, J3 about x, J4 about y, J5 about x. Right arm is the left arm mirrored (`scale.x = -1`). Bus chain per arm: 1 → 2 → 6 → 3 → 4 → 5.
 - A printable part carries `userData.part.printable`. Bought parts and fasteners are tagged with a BOM id and layer `fastener`.
-- Printed structural parts (`j1-bracket`, `shoulder`, `upperarm`, `wrist-yoke`) are sliced with 6 walls. The list lives in two places and must stay in step: `SIX_WALLS` in `scripts/check-strength.mjs` and `STRUCTURAL` in `scripts/slice-all.mjs`.
-- Print bed assumed 256 mm (Anycubic Kobra 3 Max). The torso halves exceed it and need splitting. `check-model` warns about this.
+- Printed structural parts (`j1-bracket`, `shoulder`, `upperarm`, `upperarm-lower`, `wrist-yoke`) are sliced with 6 walls. The list lives in two places and must stay in step: `SIX_WALLS` in `scripts/check-strength.mjs` and `STRUCTURAL` in `scripts/slice-all.mjs`.
+- Print bed assumed 256 mm (Anycubic Kobra 3 Max). Each torso half is printed as four pieces to fit, glued and taped.
+- J1 is keyed: a 20 mm spigot on the shoulder runs through a 6704 bearing and screws to the servo horn. The build guide tab (`src/ui/build.js`) lists parts and screws from the model; its step text is hand-written, so update it when assembly order changes.
 - Hinge pins are M3 grub screws in a printed boss and pilot hole, not printed pins.
 - Strength figures are hand calculations (allowable 12 MPa between PLA layers, safety factor 2), not finite elements and not tested. Say so when quoting them.
 - Label every number as datasheet or approximate (`dimension_source` in `parts.json`). Never present an untested figure as measured.

@@ -37,7 +37,7 @@ Object.assign(merged, { name: '0.20mm Standard supports @Kobra 3 Max', enable_su
 const supportsProcess = join(outDir, '_process-supports.json');
 writeFileSync(supportsProcess, JSON.stringify(merged, null, 1));
 // only the parts that fail npm run check-strength on the stock 2 walls get 6; extra walls elsewhere just load the servos
-const STRUCTURAL = /^[RL]-(j1-bracket|shoulder_|upperarm_|wrist-yoke)/;
+const STRUCTURAL = /^[RL]-(j1-bracket|shoulder_|upperarm_|upperarm-lower_|wrist-yoke)/;
 const strongProcess = join(outDir, '_process-structural.json');
 writeFileSync(strongProcess, JSON.stringify({ ...merged, name: '0.20mm 6 walls @Kobra 3 Max', wall_loops: '6' }, null, 1));
 
