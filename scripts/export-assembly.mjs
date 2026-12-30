@@ -128,3 +128,55 @@ robot.traverse((o) => {
 });
 writeFileSync(new URL('signsense-printed-shells.obj', out), `${shell.join('\n')}\n`);
 console.log('printed shells written');
+
+// ---- the whole robot for Onshape as two sealed files: printed parts, and everything bought (servos, boards, wires, screws).
+// Import both, then insert both at the origin of one assembly. Onshape reads neither zipped OBJ nor colours (.mtl).
+const files = { printed: { obj: [], at: 1 }, bought: { obj: [], at: 1 } };
+const used = new Map();
+let capped = 0;
+robot.traverse((o) => {
+  if (!o.isMesh) return;
+  let id = null;
+  const file = files[o.userData.part?.printable ? 'printed' : 'bought'];
+  const { obj } = file;
+  for (let p = o; p && p !== robot; p = p.parent) {
+    if (p.userData.target) return;
+    id ??= p.userData.part?.id;
+  }
+  for (let k = 0; k < (o.isInstancedMesh ? o.count : 1); k++) {
+    if (o.isInstancedMesh) { o.getMatrixAt(k, inst); m.multiplyMatrices(o.matrixWorld, inst); } else m.copy(o.matrixWorld);
+    let g = o.geometry.clone().applyMatrix4(m);
+    for (const n of Object.keys(g.attributes)) if (n !== 'position') g.deleteAttribute(n);
+    const q = g.attributes.position;
+    for (let i = 0; i < q.array.length; i++) q.array[i] = Math.round(q.array[i] * 100) / 100; // round first, so shared corners stay shared
+    g = mergeVertices(g, 0.001);
+    const name = id ?? (o.name || 'unnamed');
+    used.set(name, (used.get(name) ?? 0) + 1);
+    obj.push(`o ${name}${used.get(name) > 1 ? `-${used.get(name)}` : ''}`);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) obj.push(`v ${+p.getX(i).toFixed(2)} ${+(-p.getZ(i)).toFixed(2)} ${+p.getY(i).toFixed(2)}`);
+    const next = new Map(); // directed edges still without a partner: they border a hole
+    const flip = m.determinant() < 0; // mirrored arm: keep faces pointing outwards
+    for (let i = 0; i < g.index.count; i += 3) {
+      const f = [0, 1, 2].map((c) => g.index.getX(i + c));
+      if (new Set(f).size < 3) continue;
+      if (flip) f.reverse();
+      obj.push(`f ${f.map((x) => x + file.at).join(' ')}`);
+      f.forEach((a, c) => {
+        const b = f[(c + 1) % 3];
+        if (!next.delete(`${b},${a}`)) next.set(`${a},${b}`, [a, b]);
+      });
+    }
+    // cap open ends (wire tubes), or Onshape drops the part
+    const to = new Map([...next.values()]);
+    while (to.size) {
+      const loop = [];
+      for (let a = to.keys().next().value, b; to.has(a); a = b) { b = to.get(a); to.delete(a); loop.push(a); }
+      for (let i = 1; i + 1 < loop.length; i++) obj.push(`f ${loop[0] + file.at} ${loop[i + 1] + file.at} ${loop[i] + file.at}`);
+      capped++;
+    }
+    file.at += p.count;
+  }
+});
+for (const [name, { obj }] of Object.entries(files)) writeFileSync(new URL(`robot-${name}.obj`, out), `${obj.join('\n')}\n`);
+console.log(`robot-printed.obj and robot-bought.obj: ${[...used.values()].reduce((a, b) => a + b, 0)} objects, ${capped} open ends capped`);

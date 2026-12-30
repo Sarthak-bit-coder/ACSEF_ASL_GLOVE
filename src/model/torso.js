@@ -251,7 +251,8 @@ function hatch() {
 function pelvis() {
   const sp = T.wall + 2.6 + C; // spigot sits inside the shell screw pads
   const ph = T.pelvisHeight;
-  let g = union(loftSolid(0, -ph, 0, { rows: 2 }), loftSolid(sp, -0.4, 18));
+  // set back 4 mm from the shell: 248 mm wide, so it fits a 256 mm bed with a margin
+  let g = union(loftSolid(4, -ph, 0, { rows: 2 }), loftSolid(sp, -0.4, 18));
   g = subtract(g, loftSolid(sp + 9, -ph + 6, 24));
   // cable hole to the base, and the rear notch shared with the back shell
   g = subtract(g, rod([0, Y.baseTop - 5, Z(0)], [0, Y.baseTop + 12, Z(0)], 25, 48));
