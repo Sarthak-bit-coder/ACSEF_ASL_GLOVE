@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { DIM } from './dimensions.js';
 
 function canvasTexture(w, h, draw) {
   if (typeof document === 'undefined') return null; // node checks
@@ -56,9 +57,43 @@ if (woodEdge) woodEdge.repeat.set(1 / 200, 1 / 18);
 const std = (color, roughness = 0.7, metalness = 0, extra = {}) =>
   new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
 
+const SKIN = 0xb97a58;
+/** Skin with painted hair, brows and lips. The paint follows head coordinates, so it needs no texture. */
+function faceMaterial() {
+  const m = std(SKIN, 0.62);
+  const f = (n) => Number(n).toFixed(2);
+  const { ear } = DIM.head;
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.hair = { value: new THREE.Color(0x2a1a12) };
+    shader.uniforms.lips = { value: new THREE.Color(0x9c4a42) };
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHead;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHead = position;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHead;\nuniform vec3 hair;\nuniform vec3 lips;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        {
+          float ax = abs(vHead.x), y = vHead.y, z = vHead.z;
+          // hairline: high on the forehead, down past the temple, round behind the ear to the nape
+          float line = z > 0.0 ? mix(4.0, 56.0, smoothstep(6.0, 44.0, z)) : mix(4.0, -58.0, smoothstep(0.0, -34.0, z));
+          float isEar = step(length(vec2((y - ${f(ear.y)}) / ${f(ear.height / 2 + 2)}, (z - ${f(ear.z)}) / ${f(ear.depth / 2 + 3)})), 1.0) * step(58.0, ax);
+          float isHair = smoothstep(-0.8, 0.8, y - line) * (1.0 - isEar);
+          float t = clamp((ax - 11.0) / 31.0, 0.0, 1.0);
+          float isBrow = step(11.0, ax) * step(ax, 42.0) * step(30.0, z) * (1.0 - smoothstep(2.3 - 1.5 * t, 3.0 - 1.5 * t, abs(y - (14.5 + 5.0 * sin(t * 2.4)))));
+          float open = pow(max(0.0, 1.0 - (ax / 25.0) * (ax / 25.0)), 0.6);
+          float mid = -48.0 - 1.1 * (ax / 25.0) * (ax / 25.0);
+          float isLip = step(ax, 25.0) * step(40.0, z) * smoothstep(-7.4 * open - 0.6, -7.4 * open + 0.6, y - mid) * (1.0 - smoothstep(5.6 * open - 0.6, 5.6 * open + 0.6, y - mid));
+          diffuseColor.rgb = mix(diffuseColor.rgb, lips, 0.75 * isLip);
+          diffuseColor.rgb = mix(diffuseColor.rgb, hair, max(isHair, 0.9 * isBrow));
+        }`);
+  };
+  return m;
+}
+
 export const MAT = {
-  pla: std(0x41618c, 0.78),
-  plaAccent: std(0xe8743b, 0.72),
+  // printed parts, coloured like a person: shirt, bare skin, and dark mechanical joints
+  pla: std(0x4f7399, 0.85),
+  plaAccent: std(0x434a53, 0.7),
+  skin: std(SKIN, 0.62),
+  face: faceMaterial(),
   plywoodFace: std(woodFace ? 0xffffff : 0xd9bd8c, 0.75, 0, { map: woodFace }),
   plywoodEdge: std(woodEdge ? 0xffffff : 0xc7a877, 0.85, 0, { map: woodEdge }),
   table: std(0x8d959f, 0.85),
@@ -67,7 +102,7 @@ export const MAT = {
   servo: std(0x1b1d21, 0.5, 0.15),
   connector: std(0xe9e7dc, 0.6),
   spring: std(0x9aa3ad, 0.35, 0.8),
-  tpu: std(0xe8743b, 0.75, 0),
+  tpu: std(0x8a5a42, 0.75, 0),
   tendon: std(0xd9f06b, 0.6),
   pcbGreen: std(0x14683f, 0.55, 0.1),
   pcbBlue: std(0x1d4e9e, 0.55, 0.1),

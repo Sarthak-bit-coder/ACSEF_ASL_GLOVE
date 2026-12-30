@@ -18,11 +18,12 @@ import { setupSchematic } from './ui/wiring.js';
 import { setupPoses } from './ui/poses.js';
 import { setupChecks } from './ui/checks.js';
 import { setupBuild } from './ui/build.js';
+import { setupHome } from './ui/home.js';
 
 const S = DIM.sceneScale;
 const host = $('#viewport');
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
 const lowPower = (navigator.hardwareConcurrency ?? 8) <= 4; // typical school Chromebook
 renderer.setPixelRatio(lowPower ? 1 : Math.min(devicePixelRatio, 1.5));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -218,7 +219,8 @@ app.highlight = (object) => {
     if (!o.isMesh || Array.isArray(o.material) || !o.material.emissive) return;
     if (!glow.has(o.material)) {
       const m = o.material.clone();
-      m.emissive = new THREE.Color(0xff7a1a);
+      m.onBeforeCompile = o.material.onBeforeCompile; // clone() drops it
+      m.emissive = new THREE.Color(0xffb020);
       m.emissiveIntensity = 0.65;
       m.transparent = false;
       m.opacity = 1;
@@ -286,7 +288,7 @@ app.panel = setupPanel(app);
 // ---- X-ray
 const xrayButton = $('#btn-xray');
 function setXray(on) {
-  for (const m of [MAT.pla, MAT.plaAccent]) {
+  for (const m of [MAT.pla, MAT.plaAccent, MAT.skin, MAT.face]) {
     m.transparent = on;
     m.opacity = on ? 0.2 : 1;
     m.depthWrite = !on;
@@ -366,6 +368,7 @@ canvas.addEventListener('click', (e) => {
   if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return; // that was a drag
   const o = pick(e);
   if (!o) return app.panel.close();
+  if (page === 'build') return app.spot(o);
   if (o.userData.target) app.selectTarget(o);
   else app.select(o);
 });
@@ -397,10 +400,12 @@ function hover() {
 }
 
 // ---- theme
+let page = '3d'; // which tab is showing
 const dark = matchMedia('(prefers-color-scheme: dark)');
 const theme = () => document.documentElement.dataset.theme ?? (dark.matches ? 'dark' : 'light');
 function applyTheme() {
-  scene.background = new THREE.Color(theme() === 'dark' ? 0x0f141b : 0xeef1f5);
+  // on the front page and in the build guide the page's own gradient shows behind the robot
+  scene.background = page === '3d' ? new THREE.Color(theme() === 'dark' ? 0x0d1819 : 0xeaf1f0) : null;
   invalidate();
 }
 dark.addEventListener('change', applyTheme);
@@ -410,11 +415,44 @@ $('#btn-theme').addEventListener('click', () => {
 });
 
 // ---- tabs
-app.tab = (name) => {
-  for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === name);
+// There is one live 3D view. It moves between the front page, the build guide and the 3D model tab.
+const DOCKS = { home: () => $('#home-live').append(host), build: () => $('#build-live').append(host), '3d': () => $('#panel').before(host) };
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+function dock(name) {
+  if (page === 'build') { isolated = null; setXray(false); app.highlight(null); }
+  if (page === 'build' || name === 'home') { applyVisibility(); view('home', name === 'home'); }
+  page = name;
+  DOCKS[name]();
+  controls.autoRotate = name === 'home' && !still.matches && !lowPower;
+  controls.autoRotateSpeed = 0.7;
+  controls.enableZoom = name !== 'home'; // the wheel scrolls the front page
+  canvas.style.touchAction = name === 'home' ? 'pan-y' : 'none';
+  targets.visible = name === '3d' && layers.targets && !isolated;
+  applyTheme();
+  resize();
+}
+/** Build guide: show only these assemblies, or with `inside` the whole robot see-through from behind. */
+app.showStep = (assemblies, inside) => {
+  app.assemble();
+  app.highlight(null);
+  isolated = assemblies ?? null;
+  applyVisibility();
+  targets.visible = false;
+  setXray(!!inside);
+  if (assemblies) fitVisible(false, new THREE.Vector3(...(assemblies.includes('electronics-tray') ? [700, 700, -1450] : [-900, 420, 1250])));
+  else view(inside ? 'back' : 'home');
+};
+/** Glow one part without leaving the build guide. */
+app.spot = (object) => { app.highlight(object); focus(object); };
+app.tab = (name, step) => {
+  for (const b of document.querySelectorAll('.tabs [data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === name);
   for (const s of document.querySelectorAll('.page')) s.hidden = s.id !== `tab-${name}`;
   if (name === 'checks') app.checks.render();
-  if (name === 'build') app.build.render();
+  if (name === 'build') app.build.render(step);
+  if (DOCKS[name] && page !== name) dock(name);
+  if (name === 'home') $('#tab-home').scrollTop = 0;
+  if (name === 'build') app.build.show();
+  history.replaceState(null, '', name === 'home' ? location.pathname + location.search : `#${name}`);
   invalidate();
 };
 for (const b of document.querySelectorAll('[data-tab]')) b.addEventListener('click', () => app.tab(b.dataset.tab));
@@ -429,6 +467,7 @@ setupBom(app);
 setupSchematic(app);
 app.checks = setupChecks(app);
 app.build = setupBuild(app);
+setupHome(app);
 
 function resize() {
   const { clientWidth: w, clientHeight: ht } = host;
@@ -441,9 +480,9 @@ function resize() {
 }
 new ResizeObserver(resize).observe(host);
 resize();
-applyTheme();
 applyVisibility();
 view('home', true);
+app.tab(document.getElementById(`tab-${location.hash.slice(1)}`) ? location.hash.slice(1) : 'home');
 $('#loading').remove();
 
 /** One animation step; also callable by tests when the tab is not painting. */
