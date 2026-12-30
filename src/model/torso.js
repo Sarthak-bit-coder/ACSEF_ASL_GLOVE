@@ -270,12 +270,13 @@ function pelvis() {
 
 /**
  * Curved guard behind and above each shoulder joint. It is fixed to the torso, so it adds no load to the arm
- * servos. An arc is all that fits: at 54 mm radius about the J1 axis, 140-200 degrees (0 = front, 90 = up) is
- * the stretch the moving arm never enters. side: -1 right, +1 left.
+ * servos. It is an arc at 54 mm radius about the J1 axis, 140-200 degrees (0 = front, 90 = up), and it
+ * stops short of the spring post, which swings through that stretch. side: -1 right, +1 left.
  */
 function shoulderGuard(side) {
   const sh = T.shoulder;
-  const R0 = 54, R1 = 56.4, A0 = 140, A1 = 200, STEPS = 40, OUTER = 166;
+  const R0 = 54, R1 = 56.4, A0 = 140, A1 = 200, STEPS = 40;
+  const OUTER = DIM.arm.shoulderHalfSpan - 8; // the spring post on the moving shoulder is 6 mm either side of the arm axis
   /** Outer half-width of the torso shell at height y and depth z, so the guard sits flush on it. */
   const skin = (y, z) => {
     const h = y - Y.shellBottom;

@@ -9,6 +9,7 @@
     "check-data": "node scripts/validate-data.mjs",
     "check-strength": "node scripts/check-strength.mjs",
     "check-model": "node scripts/check-model.mjs",
+    "check-motion": "node scripts/check-motion.mjs",
     "export": "node scripts/export-final.mjs",
     "slice": "node scripts/slice-all.mjs",
     "verify-gcode": "node scripts/verify-gcode.mjs",

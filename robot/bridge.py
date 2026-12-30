@@ -18,7 +18,7 @@ import argparse, json, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 # ---- wiring (from src/data/wiring.json and parts.json) -----------------------------------------
-LIMITS = {'J1': (-40, 170), 'J2': (-30, 150), 'J2T': (-90, 90), 'J3': (0, 150), 'J4': (-150, 150), 'J5': (-90, 90)}
+LIMITS = {'J1': (-40, 170), 'J2': (-30, 125), 'J2T': (-90, 90), 'J3': (0, 126), 'J4': (-150, 150), 'J5': (-90, 90)}
 SERVO_ID = {'J1': 1, 'J2': 2, 'J2T': 6, 'J3': 3, 'J4': 4, 'J5': 5}  # left arm adds 10
 ID_OFFSET = {'right': 0, 'left': 10}
 FINGERS = ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7']  # thumb curl, index, middle, ring, pinky, thumb swing, thumb rotation

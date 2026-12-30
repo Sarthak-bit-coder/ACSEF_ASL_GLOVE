@@ -47,7 +47,7 @@ const printed = {
   'j1-bracket': () => {
     let g = union(pocket(J1), box(-33.4, -26.5, -23, 23, -23, 23));
     for (const s of [-1, 1]) g = union(g, box(-48, -33, -22.8, 12.8, s > 0 ? 16.2 : -22.8, s > 0 ? 22.8 : -16.2));
-    g = subtract(g, rod([-34.5, 0, 0], [-31.6, 0, 0], 10.4)); // coupler clearance
+    g = subtract(g, rod([-34.5, 0, 0], [-30.4, 0, 0], 10.4)); // spigot clearance, right through to the bearing seat
     g = subtract(g, rod([-30.5, 0, 0], [-25, 0, 0], 13.55)); // 6704 seat (20 × 27 × 4)
     for (const y of [-19, 19]) for (const z of [-19, 19]) g = subtract(g, rod([-33, y, z], [-25, y, z], 2.1, 16));
     return g;

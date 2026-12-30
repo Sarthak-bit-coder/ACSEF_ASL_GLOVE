@@ -16,6 +16,7 @@ Node 22 or newer.
 | `npm run build` | Validate data, bake, build into `dist/` |
 | `npm run check-data` | Validate `parts.json` and `wiring.json` |
 | `npm run check-model` | Build the robot without a browser: leaks, bed size, counterbore floors, wiring anchors, brackets, bearings |
+| `npm run check-motion` | Mesh-on-mesh clash test over every sign (about a minute). Exits 1 while any word still clashes or falls short. Run after changing arm or torso shape, joint limits or `collide.js` |
 | `npm run check-strength` | Hand-calculated strength of printed parts, pins, screws, horn flanges, servo pockets |
 | `npm run export` | Every printable part as STL, dimensions table, sign instructions, into `exports/` (about a minute) |
 | `npm run slice` | Orient and slice `exports/stl/*.stl` with Anycubic Slicer Next (needs it installed) |

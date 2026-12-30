@@ -8,7 +8,7 @@ const { upper, forearm, shoulderHalfSpan } = DIM.arm;
 export const RAD = THREE.MathUtils.DEG2RAD;
 
 export const LIMITS = {
-  J1: [-40, 170], J2: [-30, 150], J2T: [-90, 90], J3: [0, 150], J4: [-150, 150], J5: [-90, 90],
+  J1: [-40, 170], J2: [-30, 125], J2T: [-90, 90], J3: [0, 126], J4: [-150, 150], J5: [-90, 90],
   f1: [0, 100], f2: [0, 100], f3: [0, 100], f4: [0, 100], f5: [0, 100], f6: [0, 100], f7: [0, 100],
 };
 export const ARM_KEYS = ['J1', 'J2', 'J2T', 'J3', 'J4', 'J5'];
