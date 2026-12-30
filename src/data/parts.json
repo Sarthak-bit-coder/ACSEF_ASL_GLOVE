@@ -579,6 +579,11 @@
           13,
           5
         ],
+        "6704": [
+          20,
+          27,
+          4
+        ],
         "625": [
           5,
           16,
@@ -603,13 +608,42 @@
       "dimension_source": "datasheet",
       "dimension_notes": "ID × OD × width, standard ISO miniature bearing sizes. The model uses eight 693 bearings (J2T and J4 on both arms): count them in the kit.",
       "joint_selection": {
-        "J1": "625 (output side, in the torso bracket)",
+        "J1": "6704 (output side, in the torso bracket; bought separately)",
         "J2": "625",
         "J3": "624",
         "J4": "693 × 2 (sleeve rollers)",
         "J5": "623",
         "J2T": "693 × 2 (twist flange rollers)"
       }
+    },
+    {
+      "id": "bearing-6704",
+      "item": "6704-2RS thin bearing, 20 × 27 × 4 mm",
+      "status": "TBD",
+      "qty": "1 (1 more for arm 2)",
+      "est_cost": 6,
+      "link": "",
+      "section": "Build materials",
+      "notes": "NOT ordered. Carries the J1 keyed joint; the bearing kit has nothing with a large enough bore. Cost is an estimate.",
+      "inModel": true,
+      "quantity_in_model": 2,
+      "assembly": "arms",
+      "bracket": null,
+      "dimension_source": "datasheet"
+    },
+    {
+      "id": "epoxy",
+      "item": "Two-part epoxy and cloth tape (torso shell seams)",
+      "status": "TBD",
+      "qty": "1",
+      "est_cost": 8,
+      "link": "",
+      "section": "Build materials",
+      "notes": "NOT ordered. Joins the four pieces of each torso half. Glue joints are not strength checked. Cost is an estimate.",
+      "inModel": false,
+      "quantity_in_model": 0,
+      "assembly": "torso",
+      "bracket": null
     },
     {
       "id": "grub-screws",
@@ -1143,20 +1177,74 @@
       "qty": 1
     },
     {
-      "id": "torso-front",
-      "name": "Torso shell, front half",
+      "id": "torso-front-1",
+      "name": "Torso front shell, upper right piece",
       "assembly": "torso",
       "bracket": "BR-TORSO-F",
-      "notes": "Carries the six seam tabs with heat-set insert holes.",
+      "notes": "One of four pieces of the front half: glue and tape the seams inside before screwing the halves together.",
       "material": "Polymaker PLA Pro",
       "qty": 1
     },
     {
-      "id": "torso-back",
-      "name": "Torso shell, back half",
+      "id": "torso-front-2",
+      "name": "Torso front shell, upper left piece",
+      "assembly": "torso",
+      "bracket": "BR-TORSO-F",
+      "notes": "One of four pieces of the front half: glue and tape the seams inside before screwing the halves together.",
+      "material": "Polymaker PLA Pro",
+      "qty": 1
+    },
+    {
+      "id": "torso-front-3",
+      "name": "Torso front shell, lower right piece",
+      "assembly": "torso",
+      "bracket": "BR-TORSO-F",
+      "notes": "One of four pieces of the front half: glue and tape the seams inside before screwing the halves together.",
+      "material": "Polymaker PLA Pro",
+      "qty": 1
+    },
+    {
+      "id": "torso-front-4",
+      "name": "Torso front shell, lower left piece",
+      "assembly": "torso",
+      "bracket": "BR-TORSO-F",
+      "notes": "One of four pieces of the front half: glue and tape the seams inside before screwing the halves together.",
+      "material": "Polymaker PLA Pro",
+      "qty": 1
+    },
+    {
+      "id": "torso-back-1",
+      "name": "Torso back shell, upper right piece",
       "assembly": "torso",
       "bracket": "BR-TORSO-B",
-      "notes": "Rear hatch opening, hatch ledge and cable notch. 6 × M3 through the sides into the front half.",
+      "notes": "One of four pieces of the back half: glue and tape the seams inside before screwing the halves together.",
+      "material": "Polymaker PLA Pro",
+      "qty": 1
+    },
+    {
+      "id": "torso-back-2",
+      "name": "Torso back shell, upper left piece",
+      "assembly": "torso",
+      "bracket": "BR-TORSO-B",
+      "notes": "One of four pieces of the back half: glue and tape the seams inside before screwing the halves together.",
+      "material": "Polymaker PLA Pro",
+      "qty": 1
+    },
+    {
+      "id": "torso-back-3",
+      "name": "Torso back shell, lower right piece",
+      "assembly": "torso",
+      "bracket": "BR-TORSO-B",
+      "notes": "One of four pieces of the back half: glue and tape the seams inside before screwing the halves together.",
+      "material": "Polymaker PLA Pro",
+      "qty": 1
+    },
+    {
+      "id": "torso-back-4",
+      "name": "Torso back shell, lower left piece",
+      "assembly": "torso",
+      "bracket": "BR-TORSO-B",
+      "notes": "One of four pieces of the back half: glue and tape the seams inside before screwing the halves together.",
       "material": "Polymaker PLA Pro",
       "qty": 1
     },
@@ -1237,7 +1325,7 @@
       "name": "J1 servo bracket",
       "assembly": "shoulder",
       "bracket": "BR-{S}-J1-rotate",
-      "notes": "Holds the J1 ST3215 inside the torso; 625 bearing seat on the output side. 4 × M3 to the torso pad.",
+      "notes": "Holds the J1 ST3215 inside the torso; 6704 bearing seat on the output side. 4 × M3 to the torso pad.",
       "material": "Polymaker PLA Pro",
       "qty": 2,
       "sided": true

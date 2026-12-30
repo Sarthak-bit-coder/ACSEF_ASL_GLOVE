@@ -29,7 +29,7 @@ function phalanx(length, r, tip) {
 /** Meshes for the hand; `S` is 'L' | 'R'. Returns springs to be stretched each pose. */
 export function buildHand(arm, S) {
   const shells = cached('palm', palm);
-  arm.hand.add(makePart(shells.front, MAT.pla, 'palm-front', {}, S), makePart(shells.back, MAT.pla, 'palm-back', {}, S));
+  arm.hand.add(makePart(shells.front, MAT.skin, 'palm-front', {}, S), makePart(shells.back, MAT.skin, 'palm-back', {}, S));
   const springs = [];
   for (const d of arm.digits) {
     d.joints.forEach((joint, i) => {
@@ -39,9 +39,9 @@ export function buildHand(arm, S) {
         pin: rod([-r * 1.04, 0, 0], [r * 1.04, 0, 0], 2.1, 14),
       }));
       const label = `${d.name} ${d.name === 'thumb' ? ['metacarpal', 'proximal', 'distal'][i] : ['proximal', 'middle', 'distal'][i]}`;
-      const mesh = makePart(geo.g, MAT.pla, 'phalanx', { suffix: `${d.name}-${i + 1}`, name: label }, S);
+      const mesh = makePart(geo.g, MAT.skin, 'phalanx', { suffix: `${d.name}-${i + 1}`, name: label }, S);
       mesh.userData.part.stage = 'fingers';
-      const pin = new THREE.Mesh(geo.pin, MAT.plaAccent);
+      const pin = new THREE.Mesh(geo.pin, MAT.skin);
       pin.castShadow = true;
       mesh.add(pin);
       joint.add(mesh);

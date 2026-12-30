@@ -107,7 +107,10 @@ export function compact(group) {
 export function screwsInto(parent, assembly) {
   const bySize = new Map();
   const up = new THREE.Vector3(0, 1, 0);
+  const holes = new Map();
   for (const { size, at, dir, bore } of screwLog.splice(0)) {
+    if (!holes.has(size)) holes.set(size, []);
+    holes.get(size).push({ size, at, dir, bore });
     const s = SCREWS[size];
     const d = new THREE.Vector3(...dir).normalize();
     const position = new THREE.Vector3(...at).addScaledVector(d, bore ? s.counterbore_depth - s.head_height : -s.head_height);
@@ -117,6 +120,6 @@ export function screwsInto(parent, assembly) {
   }
   for (const [size, list] of bySize) {
     const m = new THREE.Mesh(mergeGeometries(list), MAT.steel);
-    parent.add(tag(m, { id: `screw-${size}`, name: `${size} pan-head screws (${list.length} here)`, bom: 'screw-kit', layer: 'fastener', assembly, count: list.length }));
+    parent.add(tag(m, { id: `screw-${size}`, name: `${size} pan-head screws (${list.length} here)`, bom: 'screw-kit', layer: 'fastener', assembly, count: list.length, screws: holes.get(size) }));
   }
 }

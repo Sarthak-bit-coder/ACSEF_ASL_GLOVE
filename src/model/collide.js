@@ -48,11 +48,12 @@ function spheres(arm, skip, space) {
     out.push([p, r]);
   };
   for (const d of [120, 170, 215]) add(arm.j2, 0, -d, 0, 22);
+  for (const [d, r] of [[45, 30], [75, 30], [105, 28]]) add(arm.j2, 0, -d, 0, r);
   for (const z of [-24, -2]) add(arm.j2, 0, -94, z, 18); // twist servo housing, long side front-to-back
-  for (const d of [45, 90, 135, 180]) add(arm.j4, 0, -d, 0, 27);
+  for (const d of [45, 90, 135, 180]) add(arm.j4, 0, -d, 0, 32);
   add(arm.hand, 0, -15, 0, 20);
-  add(arm.hand, 14, -50, 0, 14);
-  add(arm.hand, -18, -50, 0, 14);
+  add(arm.hand, 14, -50, 0, 17);
+  add(arm.hand, -18, -50, 0, 17);
   for (const f of arm.digits) {
     add(f.joints[1], 0, 0, 0, 7);
     if (f.name !== skip) {
@@ -68,12 +69,12 @@ function spheres(arm, skip, space) {
  * World matrices must be current and in millimetres relative to `space`.
  */
 export function armCollision(arm, skip, space) {
-  return spheres(arm, skip, space).reduce((total, [p, r]) => total + Math.max(0, penetration(p, r) - 4), 0);
+  return spheres(arm, skip, space).reduce((total, [p, r]) => total + Math.max(0, penetration(p, r) - 2), 0);
 }
 
 /**
  * Total overlap (mm) between two posed arms. Each arm's touching digit (`skipA`, `skipB`) is left out so
- * fingertips can meet; a few millimetres of overlap are forgiven, like the body test above.
+ * fingertips can meet; 4 mm of overlap is forgiven (2 mm in the body test above).
  */
 export function armsCollision(a, b, skipA, skipB, space) {
   const sa = spheres(a, skipA, space);

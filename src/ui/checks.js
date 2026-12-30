@@ -127,7 +127,7 @@ export function setupChecks(app) {
       card(reach ? state(!missed.length) : 'run', '5. Reach check',
         reach ? h('p', {}, missed.length ? `Neither hand reaches: ${missed.map((r) => r.name).join(', ')}.` : 'Every touch target is reachable by at least one hand.') : null,
         h('p', {}, 'The upper-arm twist (J2T) is what makes the chest reachable: tested with it locked at 0°, both hands miss the chest by about 21 mm.'),
-        h('p', { class: 'hint' }, 'Ranges used: shoulder lift down to −30°, elbow 150°, wrist ±90°, twist ±90°. With the twist, all targets and touch signs also passed with −15°, 145° and ±75°.'),
+        h('p', { class: 'hint' }, 'Ranges used: shoulder lift −30° to 125°, elbow up to 126° (its brackets touch at 129°), wrist ±90°, twist ±90°.'),
         h('button', { class: 'primary', onclick: async () => { await app.poses.reachCheck(); render(); } }, reach ? 'Run again' : 'Run reach check')),
       card(state(!big.length), '6. Print size (256 mm bed assumed)',
         h('p', {}, big.length ? `Too big for the bed, split in CAD: ${big.map(([n, s]) => `${n} (${s.toFixed(0)} mm)`).join(', ')}.` : 'Every printed part fits.')),

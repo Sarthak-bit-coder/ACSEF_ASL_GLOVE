@@ -4,6 +4,7 @@ import { h, $ } from './dom.js';
 import { LIMITS, LABELS, REST, ARM_KEYS } from '../model/skeleton.js';
 import { solve, solveBoth } from '../model/ik.js';
 import { armCollision, armsCollision } from '../model/collide.js';
+import { toSigns } from '../data/english.js';
 import { hand, SPELL, LETTERS, NUMBERS, WORDS, SHAPES, SIGNS, TWO_ARM } from '../data/signs.js';
 
 const NAME = { '-1': 'Right', 1: 'Left' };
@@ -217,17 +218,16 @@ export function setupPoses(app) {
     if (run === spellRun) note.textContent = `Spelled ${chars.join('')}. Not in the library, so it was fingerspelled.`;
   }
 
-  // ---- voice: listen, then sign each word in turn (ASL drops these little words)
-  const SKIP = new Set(['A', 'AN', 'THE', 'IS', 'ARE', 'AM', 'TO', 'OF', 'BE', 'DO', 'DOES']);
-  const ALIAS = { I: 'ME', IM: 'ME', MINE: 'MY', THANK: 'THANK-YOU' };
+  // ---- a word, a phrase or a sentence: translate to signs, then sign each in turn
   let speakRun = 0;
   async function speak(text) {
     const run = ++speakRun;
-    const words = text.toUpperCase().replace(/[^A-Z0-9 -]/g, '').split(/\s+/).filter(Boolean).filter((w) => !SKIP.has(w));
-    for (let i = 0; i < words.length; i++) {
+    const lib = library();
+    const signs = toSigns(text, (s) => Object.hasOwn(lib, s ?? ''));
+    if (!signs.length) return void (note.textContent = 'Type a word or a sentence.');
+    heard.textContent = `“${text.trim()}” in signs: ${signs.map((s) => (s.spelled ? `${s.word} (spelled)` : s.word)).join(', ')}.`;
+    for (const { word } of signs) {
       if (run !== speakRun) return;
-      const pair = `${words[i]}-${words[i + 1]}`; // e.g. EXCUSE ME → EXCUSE-ME
-      const word = library()[pair] ? (i++, pair) : (ALIAS[words[i]] ?? words[i]);
       await say(word);
       await waitIdle();
       await wait(500);
@@ -240,7 +240,7 @@ export function setupPoses(app) {
   function listen() {
     if (rec) return rec.stop();
     rec = Object.assign(new Recognition(), { lang: 'en-US' });
-    rec.onresult = (e) => { heard.textContent = `Heard: “${e.results[0][0].transcript}”`; speak(e.results[0][0].transcript); };
+    rec.onresult = (e) => { speak(e.results[0][0].transcript); };
     rec.onerror = (e) => { heard.textContent = `Mic error: ${e.error}`; };
     rec.onend = () => { rec = null; mic.classList.remove('listening'); mic.textContent = 'Speak'; };
     rec.start();
@@ -319,13 +319,13 @@ export function setupPoses(app) {
     refresh();
   } }, h('option', { value: '-1' }, 'Right arm (dominant)'), h('option', { value: '1' }, 'Left arm'), h('option', { value: 'both' }, 'Both arms'));
 
-  const wordInput = h('input', { type: 'text', id: 'word-input', 'aria-label': 'Type a word to sign or fingerspell', placeholder: 'Type any word…', autocomplete: 'off',
+  const wordInput = h('input', { type: 'text', id: 'word-input', 'aria-label': 'Type a word or sentence to sign', placeholder: 'Type a word or sentence…', autocomplete: 'off',
     onkeydown: (e) => e.key === 'Enter' && speak(wordInput.value) });
   $('#poses').append(
     side,
     h('div', { class: 'row' }, mic, wordInput, h('button', { class: 'primary', id: 'btn-say', onclick: () => speak(wordInput.value) }, 'Sign it')),
     heard,
-    h('p', { class: 'hint' }, `Words in the library are signed; any other word is fingerspelled letter by letter. ${Object.keys(library()).length} signs and shapes so far.`),
+    h('p', { class: 'hint' }, `Sentences are put in rough ASL order. Words in the library are signed; any other word is spelled letter by letter. ${Object.keys(library()).length} signs and shapes so far.`),
     h('button', { 'data-preset': 'Rest', onclick: () => preset('Rest') }, 'Rest'),
     presetGroup('Two-arm words', Object.keys(TWO_ARM), 'words'),
     presetGroup('Letters', Object.keys(LETTERS), 'letters'),
@@ -338,5 +338,5 @@ export function setupPoses(app) {
     h('p', { class: 'hint' }, 'Hand shapes are approximations: the hand has no side-to-side finger servos.'),
   );
   refresh();
-  return { step, preset, say, speak, sendTo, reachCheck, checkCollision, get results() { return results; } };
+  return { note, heard, step, preset, say, speak, sendTo, reachCheck, checkCollision, get results() { return results; } };
 }

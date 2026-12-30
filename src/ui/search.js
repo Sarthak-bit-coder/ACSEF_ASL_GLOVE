@@ -11,7 +11,7 @@ export function setupSearch(app) {
 
   function entries() {
     const out = app.parts
-      .filter((o) => o.userData.part.layer !== 'fastener' || o.userData.part.bom === 'bearing-kit')
+      .filter((o) => o.userData.part.layer !== 'fastener' || o.userData.part.bom?.startsWith('bearing'))
       .map((o) => {
         const m = o.userData.part;
         return { label: m.name, rank: m.layer === 'electronics' ? 0 : 1, hint: m.bracket ?? m.id, words: `${m.name} ${m.id} ${m.bracket ?? ''} ${m.bom ?? ''}`, go: () => app.select(o, true) };
@@ -62,6 +62,9 @@ export function setupSearch(app) {
     } else if (e.key === 'Enter') {
       e.preventDefault();
       pick(active);
+    } else if (e.key === 'Escape') {
+      e.preventDefault(); // the browser would only clear the text
+      dialog.close();
     }
   });
   dialog.addEventListener('click', (e) => e.target === dialog && dialog.close());

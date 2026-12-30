@@ -10,6 +10,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, w
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { orient, readStl } from './orient.mjs';
 
 const run = promisify(execFile);
 const SLICER_DIR = process.env.SLICER_DIR ?? 'C:/Users/brijb/Documents/AnycubicSlicerNext';
@@ -37,65 +38,9 @@ Object.assign(merged, { name: '0.20mm Standard supports @Kobra 3 Max', enable_su
 const supportsProcess = join(outDir, '_process-supports.json');
 writeFileSync(supportsProcess, JSON.stringify(merged, null, 1));
 // only the parts that fail npm run check-strength on the stock 2 walls get 6; extra walls elsewhere just load the servos
-const STRUCTURAL = /^[RL]-(j1-bracket|shoulder_|upperarm_|wrist-yoke)/;
+const STRUCTURAL = /^[RL]-(j1-bracket|shoulder_|upperarm_|upperarm-lower_|wrist-yoke)/;
 const strongProcess = join(outDir, '_process-structural.json');
 writeFileSync(strongProcess, JSON.stringify({ ...merged, name: '0.20mm 6 walls @Kobra 3 Max', wall_loops: '6' }, null, 1));
-
-// ---- STL helpers (binary STL, one Float32 triple per vertex)
-const readStl = (file) => {
-  const b = readFileSync(file);
-  const n = b.readUInt32LE(80);
-  const t = new Float32Array(n * 9);
-  for (let i = 0; i < n; i++) for (let k = 0; k < 9; k++) t[i * 9 + k] = b.readFloatLE(84 + i * 50 + 12 + k * 4); // 50 bytes per triangle: normal, 3 vertices, 2 spare
-  return t;
-};
-// proper rotations (no mirroring) that bring each axis direction to face down (-Z)
-const TURNS = [
-  ([x, y, z]) => [x, y, z], // -Z already down
-  ([x, y, z]) => [x, -y, -z], // +Z down
-  ([x, y, z]) => [x, -z, y], // -Y down
-  ([x, y, z]) => [x, z, -y], // +Y down
-  ([x, y, z]) => [-z, y, x], // -X down
-  ([x, y, z]) => [z, y, -x], // +X down
-];
-const tris = (t) => Array.from({ length: t.length / 9 }, (_, i) => [0, 1, 2].map((v) => [t[i * 9 + v * 3], t[i * 9 + v * 3 + 1], t[i * 9 + v * 3 + 2]]));
-const normal = ([a, b, c]) => {
-  const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-  const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-  const len = Math.hypot(...n) || 1;
-  return { n: n.map((c) => c / len), area: len / 2 };
-};
-function orient(t) {
-  const all = tris(t);
-  let best = null;
-  TURNS.forEach((turn, idx) => {
-    const m = all.map((tri) => tri.map(turn));
-    let zmin = Infinity, zmax = -Infinity; // loops, not Math.min(...list): big meshes overflow the call stack
-    for (const tri of m) for (const p of tri) { if (p[2] < zmin) zmin = p[2]; if (p[2] > zmax) zmax = p[2]; }
-    let contact = 0, overhang = 0;
-    for (const tri of m) {
-      const { n, area } = normal(tri);
-      if (n[2] > -0.7071) continue; // only faces looking down more than 45 degrees matter
-      if (Math.max(tri[0][2], tri[1][2], tri[2][2]) <= zmin + 0.15) contact += area * -n[2];
-      else overhang += area * -n[2];
-    }
-    const score = contact - 0.5 * overhang - 0.5 * (zmax - zmin); // a wide base matters most, then little overhang, then a low part
-    if (!best || score > best.score) best = { idx, m, zmin, contact, overhang, score };
-  });
-  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-  for (const tri of best.m) for (const p of tri) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
-  const dx = BED.w / 2 - (x0 + x1) / 2, dy = BED.d / 2 - (y0 + y1) / 2;
-  const placed = best.m.map((tri) => tri.map((p) => [p[0] + dx, p[1] + dy, p[2] - best.zmin]));
-  const buf = Buffer.alloc(84 + 50 * placed.length);
-  buf.write('SignSense print-oriented STL', 0);
-  buf.writeUInt32LE(placed.length, 80);
-  placed.forEach((tri, i) => {
-    const o = 84 + i * 50;
-    normal(tri).n.forEach((c, k) => buf.writeFloatLE(c, o + k * 4));
-    tri.forEach((p, v) => p.forEach((c, k) => buf.writeFloatLE(c, o + 12 + v * 12 + k * 4)));
-  });
-  return { buf, turn: best.idx, contact: best.contact, overhang: best.overhang };
-}
 
 const files = readdirSync(stlDir).filter((f) => f.endsWith('.stl') && (!process.env.ONLY || new RegExp(process.env.ONLY).test(f))); // ONLY=regex to slice a few parts
 const workers = Number(process.env.WORKERS ?? 3);
@@ -108,7 +53,7 @@ async function slice(file) {
   const tmp = join(outDir, `_tmp_${name}`);
   mkdirSync(tmp, { recursive: true });
   try {
-    const o = orient(readStl(join(stlDir, file)));
+    const o = orient(readStl(readFileSync(join(stlDir, file))), BED);
     writeFileSync(join(printDir, file), o.buf);
     notes.push(`${name}: face-down turn ${o.turn}, bed contact ${o.contact.toFixed(0)} mm², overhang ${o.overhang.toFixed(0)} mm²`);
     await run(exe, ['--slice', '0', '--arrange', '0', '--orient', '0', '--load-settings', `${machine};${STRUCTURAL.test(name) ? strongProcess : supportsProcess}`, '--load-filaments', filament, '--outputdir', tmp, join(printDir, file)], { timeout: 1800000, maxBuffer: 1 << 26 });

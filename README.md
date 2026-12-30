@@ -36,6 +36,8 @@ npm run dev
 Open the address it prints (usually http://localhost:5173). The first start "bakes" the geometry for about 10 seconds so the page loads fast.
 **After editing anything in `src/model/`, restart it or run `npm run bake`**, otherwise the old shapes are shown.
 
+The **Build guide** tab walks through assembling the first arm in 13 steps. Each step shows its CAD in 3D next to the printed parts, bought parts, screws and wires. Link straight to it with `#build`.
+
 ## Using the explorer
 
 | Do this | To get this |
@@ -45,7 +47,7 @@ Open the address it prints (usually http://localhost:5173). The first start "bak
 | Double-click, then <kbd>Esc</kbd> | Isolate an assembly, show everything again |
 | <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>K</kbd> | Search parts, brackets, wires, touch targets |
 | Sidebar | Camera views, X-ray, exploded view, layers, poses, inverse kinematics, reach check |
-| Tabs | 3D model, parts list (with STL zip export), wiring, engineering checks |
+| Tabs | Home page with the live robot, 3D model, build guide, parts list (with STL zip export), wiring, engineering checks |
 
 ### Voice to robot
 
@@ -64,7 +66,7 @@ flowchart LR
 ```
 
 Printer assumed: Anycubic Kobra 3 Max, 0.4 mm nozzle, 0.20 mm layers, PLA, 256 mm usable bed. `npm run slice` needs Anycubic Slicer Next installed.
-Structural parts (J1 bracket, shoulder, upper arm, wrist yoke) are sliced with 6 walls; the rest use the stock profile.
+Structural parts (J1 bracket, shoulder, both upper-arm tubes, wrist yoke) are sliced with 6 walls; the rest use the stock profile.
 `verify-gcode` is a static check: it cannot tell you a part will print well, so read its warnings about supports and first-layer contact.
 
 ## Commands
@@ -77,7 +79,9 @@ Structural parts (J1 bracket, shoulder, upper arm, wrist yoke) are sliced with 6
 | `npm run bake` | Re-bake geometry only |
 | `npm run check-data` | Validate `parts.json` and `wiring.json` |
 | `npm run check-model` | Build the robot headless: leaks, bed size, counterbore floors, wiring anchors, brackets, bearings |
+| `npm run check-motion` | Moves the real part shapes through every sign; lists words that clash or fall short |
 | `npm run check-strength` | Beam, pin, screw, horn and servo-pocket strength; flags anything under a safety factor of 2 |
+| `npm run export-print` | Every printed part laid flat as an STL into `exports/print/`, one folder per assembly, checked against a 256 mm Bambu bed and the Kobra 3 Max |
 | `npm run export` | Every printable part as STL, a dimensions table and sign instructions into `exports/` |
 | `npm run slice` | Orient and slice every STL |
 | `npm run verify-gcode` | Check the G-code against the STLs and printer limits |
@@ -120,18 +124,18 @@ Import the GitHub repo in Vercel. It detects Vite: build command `npm run build`
 ## Known limits
 
 - STLs are concept level; final CAD is being done in Onshape. Measure every bought part first (`approx` in the data).
-- The torso halves (350 mm) are larger than a 256 mm print bed and need splitting.
+- Each torso half prints as four pieces (to fit a 256 mm bed), glued and taped inside. The glue seams are not strength checked.
 - Each arm has a sixth bus servo, J2T (upper-arm twist, IDs 6 and 16). Without it the chest is out of reach. The bus chain on each arm is 1 → 2 → 6 → 3 → 4 → 5.
 - J2T adds two ST3215 servos (about $61.98), raises shoulder torque and pushes the worst-case 12 V draw well past 29 A (see the Checks tab). Set a torque limit in the servo settings.
-- The J2T servo pocket and the J3 elbow bracket only butt against the upper-arm tubes: add screws or merge them in CAD.
+- The J2T pocket and J3 bracket plug into the upper-arm tubes with two M3 cross screws each. Untested.
 - Cables crossing J2T and J4 need a slack loop, which the model does not show.
-- Joint ranges in use: wrist bend ±90°, shoulder lift to −30°, elbow to 150°, twist ±90°.
+- Joint ranges in use: wrist bend ±90°, shoulder lift −30° to 125°, elbow to 126° (the brackets touch at 129°), twist ±90°. `npm run check-motion` tests the real part shapes in every sign and lists the words that still clash or fall short.
 - The J2 spring post has three anchor holes (y = 54, 68, 82 mm); the arm lug has one (y = −70 mm). The Checks tab uses the middle post hole. The spring force is still an unmeasured guess.
 - A counterweight tail behind J2 does not fit: a tail longer than about 20 mm hits the torso at 90° lift.
 - Finger return springs are printed TPU bands, not bought springs. Only the J2 shoulder spring is steel: about 1.0 mm wire, 10 mm OD, 63 mm free length, 0.3 N/mm, max load 35 N or more, able to stretch 75 mm. That spec is a hand calculation; measure the real rate before trusting the Checks tab.
 - Strength checks assume 12 MPa between PLA layers and a safety factor of 2. They are hand calculations, not finite elements, and nothing has been load tested.
 - Purchase plan is for one arm first. The model still draws both arms; left-arm rows are marked "Needed for arm 2".
-- The J1 support bearing sits on the output side of the servo, because a rear yoke cannot pass through the torso wall.
+- J1 uses a 6704 bearing (not in the bearing kit) on the output side of the servo, because a rear yoke cannot pass through the torso wall. Its screw positions assume an approximate horn hole pattern.
 - Not tested on a Chromebook. On a Mac the model draws in about 450 draw calls; slower machines get a low-power mode.
 - Wall thickness is only measured under screw counterbores, not everywhere.
 - Collision checks use simple bounding shapes. Finger poses are approximate (no side-to-side finger servos).

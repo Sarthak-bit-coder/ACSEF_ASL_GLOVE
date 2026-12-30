@@ -251,7 +251,8 @@ function hatch() {
 function pelvis() {
   const sp = T.wall + 2.6 + C; // spigot sits inside the shell screw pads
   const ph = T.pelvisHeight;
-  let g = union(loftSolid(0, -ph, 0, { rows: 2 }), loftSolid(sp, -0.4, 18));
+  // set back 4 mm from the shell: 248 mm wide, so it fits a 256 mm bed with a margin
+  let g = union(loftSolid(4, -ph, 0, { rows: 2 }), loftSolid(sp, -0.4, 18));
   g = subtract(g, loftSolid(sp + 9, -ph + 6, 24));
   // cable hole to the base, and the rear notch shared with the back shell
   g = subtract(g, rod([0, Y.baseTop - 5, Z(0)], [0, Y.baseTop + 12, Z(0)], 25, 48));
@@ -270,12 +271,13 @@ function pelvis() {
 
 /**
  * Curved guard behind and above each shoulder joint. It is fixed to the torso, so it adds no load to the arm
- * servos. An arc is all that fits: at 54 mm radius about the J1 axis, 140-200 degrees (0 = front, 90 = up) is
- * the stretch the moving arm never enters. side: -1 right, +1 left.
+ * servos. It is an arc at 54 mm radius about the J1 axis, 140-200 degrees (0 = front, 90 = up), and it
+ * stops short of the spring post, which swings through that stretch. side: -1 right, +1 left.
  */
 function shoulderGuard(side) {
   const sh = T.shoulder;
-  const R0 = 54, R1 = 56.4, A0 = 140, A1 = 200, STEPS = 40, OUTER = 166;
+  const R0 = 54, R1 = 56.4, A0 = 140, A1 = 200, STEPS = 40;
+  const OUTER = DIM.arm.shoulderHalfSpan - 8; // the spring post on the moving shoulder is 6 mm either side of the arm axis
   /** Outer half-width of the torso shell at height y and depth z, so the guard sits flush on it. */
   const skin = (y, z) => {
     const h = y - Y.shellBottom;
@@ -331,8 +333,22 @@ export function buildTorso() {
     return m;
   };
   add(pelvis, MAT.plaAccent, 'pelvis', [0, 0, 0]);
-  add(frontHalf, MAT.pla, 'torso-front', [0, 40, 130]);
-  add(backHalf, MAT.pla, 'torso-back', [0, 40, -90]);
+  // Each shell half is cut into four pieces so it fits a 256 mm bed; the seams are glued and taped inside.
+  const quarters = (build, half, z) => {
+    const whole = cached(`torso-${half}`, () => ({ g: build() })).g;
+    screwsInto(group, 'torso');
+    whole.computeBoundingBox();
+    const midY = (whole.boundingBox.min.y + whole.boundingBox.max.y) / 2 - 11.2; // a cut height that leaves no cracks (check-model)
+    for (const [n, x, y] of [[1, -1, 1], [2, 1, 1], [3, -1, -1], [4, 1, -1]]) {
+      const id = `torso-${half}-${n}`;
+      const piece = () => intersect(whole, box(x < 0 ? -200 : 0.071, x < 0 ? 0.071 : 200, y < 0 ? 0 : midY, y < 0 ? midY : 500, -200, 250));
+      const m = makePart(cached(id, () => ({ g: piece() })).g, MAT.pla, id);
+      m.userData.open = new THREE.Vector3(x * 60, 40 + y * 40, z);
+      group.add(m);
+    }
+  };
+  quarters(frontHalf, 'front', 130);
+  quarters(backHalf, 'back', -90);
   add(hatch, MAT.plaAccent, 'torso-hatch', [0, 40, -200]);
   add(() => shoulderGuard(-1), MAT.plaAccent, 'shoulder-guard-R', [-200, 60, -40]);
   add(() => shoulderGuard(1), MAT.plaAccent, 'shoulder-guard-L', [200, 60, -40]);

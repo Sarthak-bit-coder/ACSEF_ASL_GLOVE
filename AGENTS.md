@@ -16,8 +16,10 @@ Node 22 or newer.
 | `npm run build` | Validate data, bake, build into `dist/` |
 | `npm run check-data` | Validate `parts.json` and `wiring.json` |
 | `npm run check-model` | Build the robot without a browser: leaks, bed size, counterbore floors, wiring anchors, brackets, bearings |
+| `npm run check-motion` | Mesh-on-mesh clash test over every sign (about a minute). Exits 1 while any word still clashes or falls short. Run after changing arm or torso shape, joint limits or `collide.js` |
 | `npm run check-strength` | Hand-calculated strength of printed parts, pins, screws, horn flanges, servo pockets |
 | `npm run export` | Every printable part as STL, dimensions table, sign instructions, into `exports/` (about a minute) |
+| `npm run export-print` | Print-ready STLs and `PRINT-LIST.md` in `exports/print/`. Exits 1 if a part does not fit both printers |
 | `npm run slice` | Orient and slice `exports/stl/*.stl` with Anycubic Slicer Next (needs it installed) |
 | `npm run verify-gcode` | Static check of the G-code against the STLs and printer limits |
 | `node scripts/export-assembly.mjs` | Whole assembled robot as named OBJ files for Onshape. Deletes `exports/assembly/` first |
@@ -39,8 +41,11 @@ after changing any printed structural part.
 - Units are millimetres. +Y up, +Z front, robot right is −X. Onshape OBJ exports rotate to Z-up as (x, −z, y); import them with Units set to Millimeter.
 - Arm joints: J1 about x, J2 about z (same position as J1), J2T about y, J3 about x, J4 about y, J5 about x. Right arm is the left arm mirrored (`scale.x = -1`). Bus chain per arm: 1 → 2 → 6 → 3 → 4 → 5.
 - A printable part carries `userData.part.printable`. Bought parts and fasteners are tagged with a BOM id and layer `fastener`.
-- Printed structural parts (`j1-bracket`, `shoulder`, `upperarm`, `wrist-yoke`) are sliced with 6 walls. The list lives in two places and must stay in step: `SIX_WALLS` in `scripts/check-strength.mjs` and `STRUCTURAL` in `scripts/slice-all.mjs`.
-- Print bed assumed 256 mm (Anycubic Kobra 3 Max). The torso halves exceed it and need splitting. `check-model` warns about this.
+- Printed structural parts (`j1-bracket`, `shoulder`, `upperarm`, `upperarm-lower`, `wrist-yoke`) are sliced with 6 walls. The list lives in three places and must stay in step: `SIX_WALLS` in `scripts/check-strength.mjs` and `scripts/export-print.mjs`, and `STRUCTURAL` in `scripts/slice-all.mjs`.
+- Print bed assumed 256 mm (Anycubic Kobra 3 Max). Each torso half is printed as four pieces to fit, glued and taped.
+- Typed or spoken English goes through `toSigns()` in `src/data/english.js` (rules only). A new sign in `signs.js` is picked up automatically; add its synonyms and phrases there. `check-data` tests it.
+- There is one live 3D view (`#viewport`). `dock()` in `src/main.js` moves it between the home page, the build guide and the 3D model tab; do not create a second renderer.
+- J1 is keyed: a 20 mm spigot on the shoulder runs through a 6704 bearing and screws to the servo horn. The build guide tab (`src/ui/build.js`) lists parts and screws from the model; its step text is hand-written, so update it when assembly order changes.
 - Hinge pins are M3 grub screws in a printed boss and pilot hole, not printed pins.
 - Strength figures are hand calculations (allowable 12 MPa between PLA layers, safety factor 2), not finite elements and not tested. Say so when quoting them.
 - Label every number as datasheet or approximate (`dimension_source` in `parts.json`). Never present an untested figure as measured.
@@ -52,7 +57,7 @@ after changing any printed structural part.
 
 ## Design
 
-Dark engineering workbench, one orange accent for what is active; tokens in `DESIGN.md`, product intent in `PRODUCT.md`. Static site that must run on school Chromebooks (keep the low-power mode) and stay keyboard reachable with visible focus. Honest and calm tone: no hype in UI copy.
+Dark engineering workbench, one teal accent for what is active; tokens in `DESIGN.md`, product intent in `PRODUCT.md`. Static site that must run on school Chromebooks (keep the low-power mode) and stay keyboard reachable with visible focus. Honest and calm tone: no hype in UI copy.
 
 ## Competition rules
 

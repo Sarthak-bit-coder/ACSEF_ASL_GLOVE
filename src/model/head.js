@@ -235,7 +235,7 @@ function eyeGeometry(side, z) {
   g.rotateX(Math.PI / 2); // pole forward, so the iris edge follows a ring of vertices
   const p = g.attributes.position;
   const white = new THREE.Color(0xe8e4dc);
-  const iris = new THREE.Color(0x3d5260);
+  const iris = new THREE.Color(0x4a2f1c);
   const pupil = new THREE.Color(0x0b0d10);
   const colors = [];
   for (let i = 0; i < p.count; i++) {
@@ -322,8 +322,8 @@ export function buildHead() {
     group.add(m);
     return m;
   };
-  add(g.front, MAT.pla, 'head-front', [0, 90, 110]);
-  add(g.back, MAT.pla, 'head-back', [0, 90, -60]);
+  add(g.front, MAT.face, 'head-front', [0, 90, 110]);
+  add(g.back, MAT.face, 'head-back', [0, 90, -60]);
   add(g.eyeR, MAT.eye, 'eye-R', [-20, 90, 45]);
   add(g.eyeL, MAT.eye, 'eye-L', [20, 90, 45]);
   screwsInto(group, 'head');
@@ -359,7 +359,7 @@ export function buildNeck() {
   const profile = [new THREE.Vector2(bore, pts[0].y), ...pts, new THREE.Vector2(bore, pts[pts.length - 1].y), new THREE.Vector2(bore, pts[0].y)];
   // flat shading per segment keeps the machined edges crisp
   const geo = merge(...profile.slice(1).map((p, i) => new THREE.LatheGeometry([profile[i], p], 72)));
-  const m = makePart(geo, MAT.plaAccent, 'neck');
+  const m = makePart(geo, MAT.skin, 'neck');
   m.position.set(0, Y.torsoTop, DIM.torso.z);
   m.userData.open = new THREE.Vector3(0, 55, 0);
   return m;
