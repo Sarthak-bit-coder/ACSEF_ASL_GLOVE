@@ -131,6 +131,11 @@ export function setupChecks(app) {
         h('button', { class: 'primary', onclick: async () => { await app.poses.reachCheck(); render(); } }, reach ? 'Run again' : 'Run reach check')),
       card(state(!big.length), '6. Print size (256 mm bed assumed)',
         h('p', {}, big.length ? `Too big for the bed, split in CAD: ${big.map(([n, s]) => `${n} (${s.toFixed(0)} mm)`).join(', ')}.` : 'Every printed part fits.')),
+      card('warn', '7. Printed part strength (hand calculation)',
+        h('p', {}, 'Run npm run check-strength to regenerate. Allowable 12 MPa between PLA layers, safety factor 2 required. Not finite elements, not load tested.'),
+        h('p', {}, 'With 6 walls, the J1 bracket (2.0), upper arm (2.1) and wrist yoke (2.1) only just reach the factor of 2. At the stock 2 walls they sit at 0.9–1.1, so keep the 6-wall slicing for those four parts.'),
+        h('p', {}, 'J1 axle: friction grip is about 1.2 N·m against 2.9 N·m servo stall, so it slips. It needs a keyed joint.'),
+        h('p', { class: 'hint' }, 'Other checked items (pins, horn screws, servo pockets, spring posts) read 2.1–17.6 with 6 walls, as of the last run.')),
     );
   }
   return { render };
